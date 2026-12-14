@@ -1138,7 +1138,6 @@ function atualizarResumo(){
       linhasCopo(c, B).map(x => '<p>' + x + '</p>').join('') + '</div>';
   });
   h += '<p>◆ Recebimento: ' + (formaRecebimento ? B(formaRecebimento) : 'Ainda não escolhido') + '</p>';
-  if(textoTempo()) h += '<p>◆ Tempo estimado: ' + B(textoTempo()) + '</p>';
   if(d.entrega) h += '<p>◆ Endereço: ' + (d.endOk ? B(d.end) : 'Preencha o endereço') + '</p>';
   h += '<p>◆ Forma de Pagamento: ' + (formaPagamento ? B(formaPagamento) : 'Ainda não escolhida') + '</p>';
   if(d.obs) h += '<p>◆ Observações: ' + B(d.obs) + '</p>';
@@ -1178,7 +1177,6 @@ async function enviarPedido(){
   if(d.entrega) rodape.push('📍 Endereço: ' + d.mapa); // só o link do Google Maps (o WhatsApp deixa clicável)
   if(d.entrega && d.gps) rodape.push('📌 Pino do GPS do cliente (ele confirmou no mapa)');
   if(d.entrega && d.comp) rodape.push('🏠 ' + B('Complemento:') + ' ' + d.comp); // só aparece quando o cliente preenche
-  if(textoTempo()) rodape.push('⏱ Tempo estimado: ' + B(textoTempo()));
   if(d.obs) rodape.push('⚠️ ' + B('OBSERVAÇÃO:') + ' ' + d.obs);
   rodape.push('💰 ' + B('TOTAL: ' + reais(total)) + ' (' + formaPagamento + ')');
   L.push(rodape.join('\n'));

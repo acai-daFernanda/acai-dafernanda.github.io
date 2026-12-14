@@ -127,8 +127,8 @@ function item(id, p, botao){
   if(aberto[id]){
     h += '<div class="corpo">' +
       (d ? '<p>📞 <a href="https://wa.me/' + (d.length > 11 ? d : '55' + d) + '" target="_blank" rel="noopener">' + esc(p.tel) + '</a></p>' : '') +
-      (p.endereco ? '<p>🛵 ' + esc(p.endereco) + '</p>' : '') +
-      '<div class="txt">' + linkar(esc(p.texto)) + '</div>' + botao + '</div>';
+      (p.endereco ? '<p>🛵 <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) + '" target="_blank" rel="noopener">' + esc(p.endereco) + '</a></p>' : '') +
+      '<div class="txt">' + linkar(esc(p.texto).replace(/(Sabor e tamanho|Frutas|Acompanhamentos|Coberturas):/g, '<strong>$1:</strong>')) + '</div>' + botao + '</div>';
   }
   return h + '</div>';
 }
