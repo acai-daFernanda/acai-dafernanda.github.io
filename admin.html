@@ -82,12 +82,25 @@ const fmt = p => esc(p.texto).split('\n').filter(l => !l.includes('Tempo estimad
   .replace(/📍 Endereço: (https?:\/\/[^\s<]+)/, (m, u) => '📍 Endereço: <a href="' + u + '" target="_blank" rel="noopener">' + esc(p.endereco || 'Abrir no mapa') + '</a>')
   .replace(/(Sabor e tamanho|Frutas|Acompanhamentos|Coberturas):/g, '<mark>$1</mark>:');
 
-let pend = {}, fin = {}, aberto = {}, refDia = null, primeira = true, ac = null;
+let pend = {}, fin = {}, aberto = {}, refDia = null, primeira = true;
 
-document.addEventListener('click', () => { try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }catch(e){} }); // libera o som do aviso
-function beep(){
-  try{ if(!ac) return; const o = ac.createOscillator(); o.connect(ac.destination); o.frequency.value = 880; o.start(); o.stop(ac.currentTime + 0.5); }catch(e){}
+let ac;
+function sino(){
+  try{
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume();
+    [0, 0.7].forEach(d => [[1, .5], [2.4, .25], [4.1, .12]].forEach(([m, v]) => {
+      const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d;
+      o.frequency.value = 660 * m; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(v * .3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      o.start(t); o.stop(t + 1.5);
+    }));
+  }catch(e){}
 }
+function avisar(){
+  sino();
+  try{ if(Notification.permission === 'granted') navigator.serviceWorker.ready.then(r => r.showNotification('Pedido pendente', { body: 'Tem pedido novo aguardando', tag: 'pedido', renotify: true, vibrate: [200, 100, 200] })); }catch(e){}
+}
+document.addEventListener('click', () => { try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if(Notification.permission === 'default') Notification.requestPermission(); }catch(e){} }, { once: true }); // primeiro toque: libera o som e pede permissão das notificações
 
 function entrar(){
   $('erro').textContent = '';
@@ -101,7 +114,7 @@ auth.onAuthStateChanged(u => {
   $('dia').value = hoje();
   db.ref('pedidos').orderByChild('status').equalTo('novo').on('value', snap => {
     const novos = snap.val() || {};
-    if(!primeira && Object.keys(novos).some(id => !pend[id])) beep();
+    if(!primeira && Object.keys(novos).some(id => !pend[id])) avisar();
     primeira = false; pend = novos; desenhar();
   });
   ouvirDia();
