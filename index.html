@@ -10,6 +10,7 @@
 <meta name="theme-color" content="#2D0C5E">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FoodEstablishment", "name": "Açaí da Fernanda", "url": "https://acai-dafernanda.github.io/", "image": "https://acai-dafernanda.github.io/logo-link.jpg", "telephone": "+5511979908372", "servesCuisine": "Açaí", "address": {"@type": "PostalAddress", "addressLocality": "Itaquaquecetuba", "addressRegion": "SP", "addressCountry": "BR"}, "openingHours": "Mo-Su 13:00-22:00", "sameAs": ["https://www.instagram.com/acai_dafernanda"]}</script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/twemoji.min.js" crossorigin="anonymous"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
 <meta name="color-scheme" content="only light">
 <meta name="darkreader-lock">
 <style>:root { color-scheme: only light; }</style>
@@ -1323,10 +1324,25 @@ contarVisita();
 aplicarDisponibilidade();
 montarBotoesControle();
 restaurarRascunho();
+ativarNotificacoes();
 sincronizarRemoto(); setInterval(sincronizarRemoto, 5000);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sincronizarRemoto(); }); // ao voltar para a aba, atualiza na hora
 // outras abas do mesmo navegador atualizam na hora
 window.addEventListener('storage', e => { if(e.key === 'disp_acai'){ aplicarDisponibilidade(); montarBotoesControle(); } });
+
+// ===== NOTIFICAÇÕES PWA (funciona em segundo plano e app fechado) =====
+const messaging = firebase.messaging();
+async function ativarNotificacoes(){
+  try{
+    const permission = await Notification.requestPermission();
+    if(permission !== 'granted') return;
+    // TODO: coloque aqui a VAPID KEY do Firebase Console (Cloud Messaging)
+    const token = await messaging.getToken({ vapidKey: 'SUA_VAPID_KEY_AQUI' });
+    if(token){
+      fetch('https://acai-da-fernanda-default-rtdb.firebaseio.com/tokens/' + token + '.json', { method: 'PUT', body: JSON.stringify({ ts: Date.now() }) });
+    }
+  }catch(e){ console.log('Notificações:', e); }
+}
 </script>
 </body>
 </html>
