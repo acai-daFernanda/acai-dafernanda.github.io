@@ -125,7 +125,7 @@ function sino(){
     [0, 0.7].forEach(d => [[1, .5], [2.4, .25], [4.1, .12]].forEach(([m, v]) => {
       const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime + d;
       o.frequency.value = 660 * m; o.connect(g); g.connect(ac.destination);
-      g.gain.setValueAtTime(v * .3, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
+      g.gain.setValueAtTime(v * .9, t); g.gain.exponentialRampToValueAtTime(0.001, t + 1.5);
       o.start(t); o.stop(t + 1.5);
     }));
   }catch(e){}
