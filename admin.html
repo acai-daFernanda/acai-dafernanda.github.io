@@ -79,6 +79,7 @@ firebase.initializeApp({
 });
 if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 const auth = firebase.auth(), db = firebase.database();
+auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 const $ = id => document.getElementById(id);
 const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 const reais = n => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
