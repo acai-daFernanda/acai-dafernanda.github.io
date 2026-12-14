@@ -30,7 +30,10 @@
   .corpo a { color: #FACC15; }
   mark { background: #FACC15; color: #2D0C5E; font-weight: 700; padding: 0 5px; border-radius: 4px; }
   .txt { white-space: pre-wrap; line-height: 1.5; margin: 10px 0; word-break: break-word; }
-  .fin { width: 100%; background: #22C55E; color: #052E16; }
+  .btns { display: flex; gap: 8px; }
+  .btns button { flex: 1; }
+  .fin { background: #22C55E; color: #052E16; }
+  .can { background: #B91C1C; color: #fff; }
   .vazio { text-align: center; padding: 30px 0; font-style: italic; }
   .soma { background: #2D0C5E; color: #FACC15; border-radius: 12px; padding: 14px; margin: 10px 0; font-size: 18px; font-weight: 700; }
 </style>
@@ -58,6 +61,7 @@
     <div class="soma" id="soma"></div>
     <button onclick="totalGeral()" style="width:100%;margin-bottom:10px">Ver total vendido (todos os pedidos)</button>
     <div class="soma" id="geral" style="display:none"></div>
+    <button class="can" onclick="limparTudo()" style="width:100%;margin-bottom:10px">Apagar todos os pedidos finalizados</button>
     <div id="l-fin"></div>
   </div>
 </div>
@@ -150,6 +154,20 @@ function item(id, p, botao, fechado){
   return h + '</div>';
 }
 
+function cancelar(id){
+  if(confirm('Tem certeza que quer cancelar este pedido? Ele sai da lista e não conta no total.')) db.ref('pedidos/' + id).update({ status: 'cancelado', fin: Date.now() });
+}
+async function limparTudo(){
+  if(!confirm('Tem certeza que quer apagar TODOS os pedidos finalizados e cancelados, de todos os dias? O total vendido será zerado e não dá para desfazer.')) return;
+  try{
+    const up = {};
+    for(const st of ['finalizado', 'cancelado']) (await db.ref('pedidos').orderByChild('status').equalTo(st).once('value')).forEach(c => { up[c.key] = null; });
+    if(!Object.keys(up).length) return alert('Não há pedidos para apagar.');
+    await db.ref('pedidos').update(up);
+    $('geral').style.display = 'none';
+  }catch(e){ alert('Não foi possível apagar os pedidos.'); }
+}
+
 function totalGeral(){
   $('geral').style.display = 'block'; $('geral').textContent = 'Calculando...';
   db.ref('pedidos').orderByChild('status').equalTo('finalizado').once('value').then(snap => {
@@ -165,7 +183,7 @@ function desenhar(){
   const ip = ids(pend), ifn = ids(fin);
   $('t-pend').textContent = 'Aguardando (' + ip.length + ')';
   document.title = (ip.length ? '(' + ip.length + ') ' : '') + 'Pedidos | Açaí da Fernanda';
-  $('v-pend').innerHTML = ip.length ? ip.map(id => item(id, pend[id], '<button class="fin" onclick="finalizar(\'' + id + '\')">Finalizar</button>')).join('') : '<p class="vazio">Nenhum pedido aguardando</p>';
+  $('v-pend').innerHTML = ip.length ? ip.map(id => item(id, pend[id], '<div class="btns"><button class="fin" onclick="finalizar(\'' + id + '\')">Finalizar</button><button class="can" onclick="cancelar(\'' + id + '\')">Cancelar</button></div>')).join('') : '<p class="vazio">Nenhum pedido aguardando</p>';
   $('soma').textContent = ifn.length + ' pedido(s) • Total: ' + reais(ifn.reduce((t, id) => t + Number(fin[id].total || 0), 0));
   $('l-fin').innerHTML = ifn.length ? ifn.map(id => item(id, fin[id], '', true)).join('') : '<p class="vazio">Nenhum pedido finalizado neste dia</p>';
 }
