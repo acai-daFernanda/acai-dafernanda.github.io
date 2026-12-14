@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Açaí da Fernanda | Monte seu Pedido</title>
-<meta name="description" content="Monte seu açaí, cupuaçu ou mangaba e peça pelo WhatsApp. Entrega em domicílio!">
+<meta name="description" content="Monte seu açaí, cupuaçu ou mangaba e faça seu pedido online. Entrega em domicílio!">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#2D0C5E">
@@ -15,7 +15,7 @@
 <style>:root { color-scheme: only light; }</style>
 <meta property="og:type" content="website">
 <meta property="og:title" content="Açaí da Fernanda | Monte seu Pedido">
-<meta property="og:description" content="Escolha sabor, tamanho e acompanhamentos e envie seu pedido pelo WhatsApp.">
+<meta property="og:description" content="Escolha sabor, tamanho e acompanhamentos e envie seu pedido online.">
 <meta property="og:image" content="https://acai-dafernanda.github.io/logo-link.jpg">
 <meta property="og:image:secure_url" content="https://acai-dafernanda.github.io/logo-link.jpg">
 <meta property="og:image:type" content="image/jpeg">
@@ -334,6 +334,8 @@ tailwind.config = {
     <h3 class="titulo sub-titulo">Seu Nome</h3>
     <p style="font-size:13px;margin:0 0 12px">Para identificarmos o seu pedido</p>
     <input type="text" id="nome-cliente" maxlength="40" placeholder="Digite seu nome" autocomplete="name" oninput="atualizarResumo()" class="campo-nome">
+    <p style="font-size:13px;margin:14px 0 12px">Seu WhatsApp (opcional, com ou sem DDD), para falarmos com você sobre o pedido</p>
+    <input type="tel" id="tel-cliente" maxlength="15" placeholder="Seu WhatsApp" autocomplete="tel" inputmode="tel" oninput="atualizarResumo()" class="campo-nome">
   </div>
   </div>
 
@@ -348,8 +350,8 @@ tailwind.config = {
     </div>
   </div>
 
-  <button id="btn-enviar" class="btn-enviar travado" onclick="enviarWhatsApp()" disabled>
-    <i class="fa fa-whatsapp"></i> Monte seu pedido primeiro
+  <button id="btn-enviar" class="btn-enviar travado" onclick="enviarPedido()" disabled>
+    <i class="fa fa-paper-plane"></i> Monte seu pedido primeiro
   </button>
 
   <p style="text-align:center;color:#FACC15;font-size:13px;margin-top:16px">(11) 97990-8372 • @acai_dafernanda • Entrega em domicílio</p>
@@ -537,7 +539,7 @@ function salvarPrecos(){
 }
 
 // ===== LEMBRAR NOME E ENDEREÇO DO CLIENTE =====
-const CAMPOS_CLIENTE = ['nome-cliente']; // o endereço NÃO é lembrado de propósito: o cliente usa "Usar minha localização" a cada pedido
+const CAMPOS_CLIENTE = ['nome-cliente', 'tel-cliente']; // o endereço NÃO é lembrado de propósito: o cliente usa "Usar minha localização" a cada pedido
 const CAMPOS_ENDERECO = ['end-cep', 'end-cidade', 'end-uf', 'end-rua', 'end-num', 'end-bairro', 'end-comp', 'end-lat', 'end-lng', 'end-conf', 'end-ok'];
 let clienteCarregado = false;
 function carregarCliente(){
@@ -1123,7 +1125,7 @@ function atualizarResumo(){
   if(!copos.length){
     resumo.innerHTML = '<p style="font-style:italic">Escolha o sabor e o tamanho para começar...</p>';
     btn.disabled = true; btn.className = 'btn-enviar travado';
-    btn.innerHTML = '<i class="fa fa-whatsapp"></i> Monte seu pedido primeiro';
+    btn.innerHTML = '<i class="fa fa-paper-plane"></i> Monte seu pedido primeiro';
     aplicarLoja();
     return;
   }
@@ -1141,22 +1143,22 @@ function atualizarResumo(){
   h += '<p>◆ Forma de Pagamento: ' + (formaPagamento ? B(formaPagamento) : 'Ainda não escolhida') + '</p>';
   if(d.obs) h += '<p>◆ Observações: ' + B(d.obs) + '</p>';
   h += '<p>◆ Nome: ' + (nomeCliente ? B(nomeCliente) : 'Ainda não informado') + '</p>';
+  if(val('tel-cliente')) h += '<p>◆ WhatsApp: ' + B(val('tel-cliente')) + '</p>';
   resumo.innerHTML = h;
   const falta = !formaRecebimento ? 'Escolha entrega ou retirada' : !d.endOk ? (d.confPend ? 'Confirme o local no mapa' : d.camposOk ? 'Confirme o endereço' : 'Preencha o endereço') : !formaPagamento ? 'Escolha a forma de pagamento' : !nomeCliente ? 'Digite seu nome' : '';
   btn.disabled = !!falta; btn.className = 'btn-enviar ' + (falta ? 'travado' : 'liberado');
-  btn.innerHTML = '<i class="fa fa-whatsapp"></i> ' + (falta || 'Enviar Pedido no WhatsApp');
+  btn.innerHTML = '<i class="fa fa-paper-plane"></i> ' + (falta || 'Enviar Pedido');
   aplicarLoja();
 }
 
-// ===== WHATSAPP =====
+// ===== ENVIO DO PEDIDO (vai para a página admin; o WhatsApp só entra se o envio falhar) =====
 // o WhatsApp não tem tamanho de letra; letras de largura total (ＣＯＰＯ １) aparecem maiores, como um subtítulo
 const larga = t => t.replace(/[A-Z0-9]/g, ch => String.fromCharCode(ch.charCodeAt(0) + 0xFEE0));
-async function enviarWhatsApp(){
+async function enviarPedido(){
   atualizarResumo();
   const btnEnv = document.getElementById('btn-enviar');
   if(btnEnv.disabled) return;
   btnEnv.disabled = true; btnEnv.innerHTML = 'Enviando...';
-  const janela = window.open('', '_blank'); // abre antes para o navegador não bloquear
   const d = dadosPedido(), copos = todosCopos(), B = t => '*' + t + '*';
   const total = copos.reduce((t, c) => t + precoCopo(c), 0);
   const numero = await proximoNumeroPedido();
@@ -1180,13 +1182,19 @@ async function enviarWhatsApp(){
   if(d.obs) rodape.push('⚠️ ' + B('OBSERVAÇÃO:') + ' ' + d.obs);
   rodape.push('💰 ' + B('TOTAL: ' + reais(total)) + ' (' + formaPagamento + ')');
   L.push(rodape.join('\n'));
-  const url = 'https://api.whatsapp.com/send?phone=5511979908372&text=' + encodeURIComponent(L.join('\n\n'));
+  const texto = L.join('\n\n');
+  const url = 'https://api.whatsapp.com/send?phone=5511979908372&text=' + encodeURIComponent(texto);
+  let enviado = false;
+  try{
+    const r = await fetch(FIREBASE_URL + '/pedidos.json', { method: 'POST', body: JSON.stringify({ numero, nome: nomeCliente, tel: val('tel-cliente'), ts: Date.now(), dia: diaBR(), hora, entrega: d.entrega, endereco: d.end, pagamento: formaPagamento, total, texto: texto.replace(/\*/g, ''), status: 'novo' }) });
+    enviado = r.ok;
+  }catch(e){}
   try{ localStorage.setItem('ultimo_pedido_acai', JSON.stringify(copos)); }catch(e){} // guarda para o botão "Repetir meu último pedido"
   mostrarBtnRepetir();
   registrarMaisPedidos(copos);
   limparRascunho(); // pedido enviado: não restaurar este pedido de novo (volta a salvar assim que o cliente mexer em algo)
   pedidoEnviado = true; // ao voltar para o site, reinicia o pedido
-  if(janela) janela.location.href = url; else location.href = url;
+  if(enviado) voltouAoSite(); else location.href = url; // plano B: se não chegou na página admin, abre o WhatsApp
   atualizarPedidosHoje();
   atualizarResumo();
 }
