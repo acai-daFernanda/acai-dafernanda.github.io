@@ -28,6 +28,7 @@
   .cab span { font-size: 14px; white-space: nowrap; }
   .corpo { padding: 0 14px 14px; border-top: 1px solid #5A189A; }
   .corpo a { color: #FACC15; }
+  mark { background: #FACC15; color: #2D0C5E; font-weight: 700; padding: 0 5px; border-radius: 4px; }
   .txt { white-space: pre-wrap; line-height: 1.5; margin: 10px 0; word-break: break-word; }
   .fin { width: 100%; background: #22C55E; color: #052E16; }
   .vazio { text-align: center; padding: 30px 0; font-style: italic; }
@@ -75,7 +76,9 @@ const $ = id => document.getElementById(id);
 const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 const reais = n => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const linkar = s => s.replace(/https?:\/\/[^\s<]+/g, u => '<a href="' + u + '" target="_blank" rel="noopener">' + u + '</a>');
+const fmt = p => esc(p.texto).split('\n').filter(l => !l.includes('Tempo estimado')).join('\n')
+  .replace(/📍 Endereço: (https?:\/\/[^\s<]+)/, (m, u) => '📍 Endereço: <a href="' + u + '" target="_blank" rel="noopener">' + esc(p.endereco || 'Abrir no mapa') + '</a>')
+  .replace(/(Sabor e tamanho|Frutas|Acompanhamentos|Coberturas):/g, '<mark>$1</mark>:');
 
 let pend = {}, fin = {}, aberto = {}, refDia = null, primeira = true, ac = null;
 
@@ -126,9 +129,8 @@ function item(id, p, botao){
   let h = '<div class="it"><div class="cab" onclick="alt(\'' + id + '\')"><b>#' + esc(p.numero) + ' ' + esc(p.nome) + '</b><span>' + esc(p.hora) + ' • ' + reais(p.total) + '</span></div>';
   if(aberto[id]){
     h += '<div class="corpo">' +
-      (d ? '<p>📞 <a href="https://wa.me/' + (d.length > 11 ? d : '55' + d) + '" target="_blank" rel="noopener">' + esc(p.tel) + '</a></p>' : '') +
-      (p.endereco ? '<p>🛵 <a href="https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(p.endereco) + '" target="_blank" rel="noopener">' + esc(p.endereco) + '</a></p>' : '') +
-      '<div class="txt">' + linkar(esc(p.texto).replace(/(Sabor e tamanho|Frutas|Acompanhamentos|Coberturas):/g, '<strong>$1:</strong>')) + '</div>' + botao + '</div>';
+      (d ? '<p>📞 ' + (d.length >= 10 ? '<a href="https://wa.me/' + (d.length > 11 ? d : '55' + d) + '" target="_blank" rel="noopener">' + esc(p.tel) + '</a>' : esc(p.tel)) + '</p>' : '') +
+      '<div class="txt">' + fmt(p) + '</div>' + botao + '</div>';
   }
   return h + '</div>';
 }
