@@ -1337,7 +1337,7 @@ async function ativarNotificacoes(){
     const permission = await Notification.requestPermission();
     if(permission !== 'granted') return;
     // TODO: coloque aqui a VAPID KEY do Firebase Console (Cloud Messaging)
-    const token = await messaging.getToken({ vapidKey: 'SUA_VAPID_KEY_AQUI' });
+    const token = await messaging.getToken({ vapidKey: 'BGK_Y8xLTGR4D4aHnPPVird2y_2Kwp3UCL_iy8v5kHCmYJdEJNB5eCU3f1SIPi3ZDoRUl8t9vnXWWsf8bq-juqk' });
     if(token){
       fetch('https://acai-da-fernanda-default-rtdb.firebaseio.com/tokens/' + token + '.json', { method: 'PUT', body: JSON.stringify({ ts: Date.now() }) });
     }
