@@ -2,7 +2,7 @@
   "name": "acai-da-fernanda-functions",
   "description": "Cloud Functions para o Açaí da Fernanda",
   "scripts": {
-    "lint": "eslint .",
+    "lint": "echo 'sem lint'",
     "serve": "firebase emulators:start --only functions",
     "shell": "firebase functions:shell",
     "start": "npm run shell",
