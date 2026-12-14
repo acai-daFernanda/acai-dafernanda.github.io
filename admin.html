@@ -209,7 +209,7 @@ function totalGeral(){
 }
 
 function desenhar(){
-  const ids = o => Object.keys(o).sort((a, b) => o[a].ts - o[b].ts);
+  const ids = o => Object.keys(o).sort((a, b) => o[b].ts - o[a].ts);
   const ip = ids(pend), ifn = ids(fin);
   $('t-pend').textContent = 'Aguardando (' + ip.length + ')';
   document.title = (ip.length ? '(' + ip.length + ') ' : '') + 'Pedidos | Açaí da Fernanda';
