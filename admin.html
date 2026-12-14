@@ -56,6 +56,8 @@
   <div id="v-fin" style="display:none">
     <input type="date" id="dia" onchange="ouvirDia()">
     <div class="soma" id="soma"></div>
+    <button onclick="totalGeral()" style="width:100%;margin-bottom:10px">Ver total vendido (todos os pedidos)</button>
+    <div class="soma" id="geral" style="display:none"></div>
     <div id="l-fin"></div>
   </div>
 </div>
@@ -124,15 +126,25 @@ function aba(a){
 function alt(id){ aberto[id] = !aberto[id]; desenhar(); }
 function finalizar(id){ db.ref('pedidos/' + id).update({ status: 'finalizado', fin: Date.now() }); }
 
-function item(id, p, botao){
+function item(id, p, botao, fechado){
   const d = String(p.tel || '').replace(/\D/g, '');
-  let h = '<div class="it"><div class="cab" onclick="alt(\'' + id + '\')"><b>#' + esc(p.numero) + ' ' + esc(p.nome) + '</b><span>' + esc(p.hora) + ' • ' + reais(p.total) + '</span></div>';
-  if(aberto[id]){
+  let h = '<div class="it"><div class="cab"' + (fechado ? ' style="cursor:default"' : ' onclick="alt(\'' + id + '\')"') + '><b>#' + esc(p.numero) + ' ' + esc(p.nome) + '</b><span>' + esc(p.hora) + ' • ' + reais(p.total) + '</span></div>';
+  if(aberto[id] && !fechado){
     h += '<div class="corpo">' +
       (d ? '<p>📞 ' + (d.length >= 10 ? '<a href="https://wa.me/' + (d.length > 11 ? d : '55' + d) + '" target="_blank" rel="noopener">' + esc(p.tel) + '</a>' : esc(p.tel)) + '</p>' : '') +
       '<div class="txt">' + fmt(p) + '</div>' + botao + '</div>';
   }
   return h + '</div>';
+}
+
+function totalGeral(){
+  $('geral').style.display = 'block'; $('geral').textContent = 'Calculando...';
+  db.ref('pedidos').orderByChild('status').equalTo('finalizado').once('value').then(snap => {
+    let n = 0, t = 0, a = '', z = '';
+    snap.forEach(c => { const p = c.val(); n++; t += Number(p.total || 0); if(!a || p.dia < a) a = p.dia; if(p.dia > z) z = p.dia; });
+    const br = d => d.split('-').reverse().join('/');
+    $('geral').textContent = n ? n + ' pedido(s) de ' + br(a) + ' até ' + br(z) + ' • Total vendido: ' + reais(t) : 'Nenhum pedido finalizado ainda';
+  }).catch(() => { $('geral').textContent = 'Não foi possível calcular.'; });
 }
 
 function desenhar(){
@@ -142,7 +154,7 @@ function desenhar(){
   document.title = (ip.length ? '(' + ip.length + ') ' : '') + 'Pedidos | Açaí da Fernanda';
   $('v-pend').innerHTML = ip.length ? ip.map(id => item(id, pend[id], '<button class="fin" onclick="finalizar(\'' + id + '\')">Finalizar</button>')).join('') : '<p class="vazio">Nenhum pedido aguardando</p>';
   $('soma').textContent = ifn.length + ' pedido(s) • Total: ' + reais(ifn.reduce((t, id) => t + Number(fin[id].total || 0), 0));
-  $('l-fin').innerHTML = ifn.length ? ifn.map(id => item(id, fin[id], '')).join('') : '<p class="vazio">Nenhum pedido finalizado neste dia</p>';
+  $('l-fin').innerHTML = ifn.length ? ifn.map(id => item(id, fin[id], '', true)).join('') : '<p class="vazio">Nenhum pedido finalizado neste dia</p>';
 }
 </script>
 </body>
