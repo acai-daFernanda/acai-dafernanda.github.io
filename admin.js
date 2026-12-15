@@ -41,7 +41,7 @@ function entrar(){
 
 // ===== ALERTA NO CELULAR (ntfy.sh — grátis, chega com o celular bloqueado) =====
 // O "tópico" funciona como uma senha: quem souber o nome recebe/postar. Não divulgue.
-const NTFY_TOPIC = 'acai-da-fernanda-x7k2m9q4';
+const NTFY_TOPIC = atob('YWNhaS1kYS1mZXJuYW5kYS14N2sybTlxNA=='); // codificado para não aparecer no "ver código"
 function enviarAlerta(titulo, mensagem){
   try{
     fetch('https://ntfy.sh/', {

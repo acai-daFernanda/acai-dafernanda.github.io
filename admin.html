@@ -53,6 +53,30 @@
 </head>
 <body>
 
+<!-- PROTEÇÕES CONTRA CÓPIA CASUAL DO CÓDIGO (deterrente; nenhum site bloqueia 100%) -->
+<script>
+(function(){
+  document.addEventListener('contextmenu', e => {
+    const t = e.target;
+    if(t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+    e.preventDefault();
+  }, { capture: true });
+  document.addEventListener('keydown', e => {
+    const k = String(e.key || '').toLowerCase();
+    const proibido = k === 'f12' ||
+      (e.ctrlKey && e.shiftKey && ['i', 'j', 'c', 'k'].indexOf(k) >= 0) ||
+      (e.ctrlKey && (k === 'u' || k === 's')) ||
+      (e.metaKey && e.altKey && ['i', 'j', 'c'].indexOf(k) >= 0);
+    if(proibido){ e.preventDefault(); e.stopPropagation(); }
+  }, { capture: true });
+  try{ if(window.top !== window.self) window.top.location = window.self.location; }catch(err){}
+  try{
+    console.log('%c⚠️ Área da loja', 'color:#FACC15;background:#2D0C5E;font-size:26px;font-weight:900;padding:8px 16px;border-radius:10px');
+    console.log('%cAcesso restrito ao Açaí da Fernanda.','color:#7B2CBF;font-size:14px;font-weight:700');
+  }catch(err){}
+})();
+</script>
+
 <div id="carregando" style="text-align:center;margin-top:15vh;font-weight:700">Abrindo painel…</div>
 
 <div id="login" style="display:none">
