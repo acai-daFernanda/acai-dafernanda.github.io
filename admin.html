@@ -172,10 +172,9 @@ async function limparTudo(){
 function totalGeral(){
   $('geral').style.display = 'block'; $('geral').textContent = 'Calculando...';
   db.ref('pedidos').orderByChild('status').equalTo('finalizado').once('value').then(snap => {
-    let n = 0, t = 0, a = '', z = '';
-    snap.forEach(c => { const p = c.val(); n++; t += Number(p.total || 0); if(!a || p.dia < a) a = p.dia; if(p.dia > z) z = p.dia; });
-    const br = d => d.split('-').reverse().join('/');
-    $('geral').textContent = n ? n + ' pedido(s) de ' + br(a) + ' até ' + br(z) + ' • Total vendido: ' + reais(t) : 'Nenhum pedido finalizado ainda';
+    let n = 0, t = 0;
+    snap.forEach(c => { const p = c.val(); n++; t += Number(p.total || 0); });
+    $('geral').textContent = n ? n + ' pedido(s) • Total vendido: ' + reais(t) : 'Nenhum pedido finalizado ainda';
   }).catch(() => { $('geral').textContent = 'Não foi possível calcular.'; });
 }
 
