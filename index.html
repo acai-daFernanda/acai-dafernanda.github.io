@@ -368,7 +368,7 @@
     <p style="font-size:13px;margin:0 0 12px">Para identificarmos o seu pedido</p>
     <input type="text" id="nome-cliente" maxlength="40" placeholder="Digite seu nome" autocomplete="name" oninput="atualizarResumo()" class="campo-nome">
     <p style="font-size:13px;margin:14px 0 12px">Seu WhatsApp (opcional, com ou sem DDD), para falarmos com você sobre o pedido</p>
-    <input type="tel" id="tel-cliente" maxlength="15" placeholder="Seu WhatsApp" autocomplete="tel" inputmode="tel" oninput="atualizarResumo()" class="campo-nome">
+    <input type="tel" id="tel-cliente" maxlength="15" placeholder="Seu WhatsApp" autocomplete="tel" inputmode="tel" oninput="mascaraTelefone(this)" class="campo-nome">
   </div>
   </div>
 
@@ -637,6 +637,36 @@ function carregarCliente(){
 function salvarCliente(){
   if(!clienteCarregado) return;
   try{ const c = {}; CAMPOS_CLIENTE.forEach(id => c[id] = document.getElementById(id).value); localStorage.setItem('cliente_acai', JSON.stringify(c)); }catch(e){}
+}
+
+// ===== TELEFONE: máscara (11) 9xxxx-xxxx + conferência =====
+function mascaraTelefone(el){
+  const d = String(el.value || '').replace(/\D/g, '').slice(0, 11);
+  let out = d;
+  if(d.length > 2) out = '(' + d.slice(0, 2) + ') ' + d.slice(2);
+  if(d.length > 6){
+    const corte = d.length > 10 ? 7 : 6;
+    out = '(' + d.slice(0, 2) + ') ' + d.slice(2, corte) + '-' + d.slice(corte);
+  }
+  if(el.value !== out) el.value = out;
+  atualizarResumo();
+}
+function telefoneOk(){
+  const d = String(val('tel-cliente') || '').replace(/\D/g, '');
+  return d.length === 10 || d.length === 11;
+}
+
+// ===== LEMBRAR A ÚLTIMA ESCOLHA DE ENTREGA/RETIRADA =====
+function lembrarRecebimento(){
+  try{
+    if(document.querySelector('input[name="recebimento"]:checked')) return; // rascunho já escolheu
+    const v = localStorage.getItem('ultimo_recebimento');
+    if(v !== 'Entrega' && v !== 'Retirada') return;
+    const r = document.querySelector('input[name="recebimento"][value="' + v + '"]');
+    if(!r || r.disabled || r.closest('.opcao').classList.contains('indisponivel')) return;
+    r.checked = true; r.closest('.opcao').classList.add('selecionado');
+    atualizarResumo();
+  }catch(e){}
 }
 
 function estaIndisponivel(tipo, nome){
@@ -1296,7 +1326,7 @@ function atualizarResumo(){
   h += '<p>◆ Nome: ' + (nomeCliente ? B(nomeCliente) : 'Ainda não informado') + '</p>';
   if(val('tel-cliente')) h += '<p>◆ WhatsApp: ' + B(val('tel-cliente')) + '</p>';
   resumo.innerHTML = h;
-  const falta = !formaRecebimento ? 'Escolha entrega ou retirada' : !d.endOk ? (d.confPend ? 'Confirme o local no mapa' : d.camposOk ? 'Confirme o endereço' : 'Preencha o endereço') : !formaPagamento ? 'Escolha a forma de pagamento' : !nomeCliente ? 'Digite seu nome' : '';
+  const falta = !formaRecebimento ? 'Escolha entrega ou retirada' : !d.endOk ? (d.confPend ? 'Confirme o local no mapa' : d.camposOk ? 'Confirme o endereço' : 'Preencha o endereço') : !formaPagamento ? 'Escolha a forma de pagamento' : !nomeCliente ? 'Digite seu nome' : !telefoneOk() ? 'Digite seu WhatsApp com DDD' : '';
   btn.disabled = !!falta; btn.className = 'btn-enviar ' + (falta ? 'travado' : 'liberado');
   btn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg> ' + (falta || 'Enviar Pedido');
   aplicarLoja();
@@ -1311,6 +1341,7 @@ async function enviarPedido(){
   if(btnEnv.disabled) return;
   btnEnv.disabled = true; btnEnv.innerHTML = 'Enviando...';
   const d = dadosPedido(), copos = todosCopos(), B = t => '*' + t + '*';
+  try{ if(formaRecebimento) localStorage.setItem('ultimo_recebimento', formaRecebimento); }catch(e){} // lembra entrega/retirada no próximo pedido
   const total = copos.reduce((t, c) => t + precoCopo(c), 0);
   const numero = await proximoNumeroPedido();
   const hora = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).format(new Date());
@@ -1479,6 +1510,7 @@ contarVisita();
 aplicarDisponibilidade();
 montarBotoesControle();
 restaurarRascunho();
+lembrarRecebimento();
 sincronizarRemoto(); setInterval(sincronizarRemoto, 5000);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sincronizarRemoto(); }); // ao voltar para a aba, atualiza na hora
 // outras abas do mesmo navegador atualizam na hora
