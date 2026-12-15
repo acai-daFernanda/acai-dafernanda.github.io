@@ -177,3 +177,196 @@ function desenhar(){
   $('soma').textContent = ifn.length + ' pedido(s) • Total: ' + reais(ifn.reduce((t, id) => t + Number(fin[id].total || 0), 0));
   $('l-fin').innerHTML = ifn.length ? ifn.map(id => item(id, fin[id], '', true)).join('') : '<p class="vazio">Nenhum pedido finalizado neste dia</p>';
 }
+
+// ===== PAINEL DE CONTROLE (estoque, preços, tempos, loja) =====
+const FIREBASE_URL = 'https://acai-da-fernanda-default-rtdb.firebaseio.com';
+const HORA_ABRE = 13, HORA_FECHA = 22;
+const TEMPOS_PADRAO = { e: '30 a 50 minutos', r: '15 a 20 minutos' };
+const NOMES_TAM = ['200ml', '300ml', '500ml', '700ml', '1 Litro'];
+let ultimoSalvar = 0;
+
+function carregarDisponibilidade(){
+  try { return JSON.parse(localStorage.getItem('disp_acai') || '{}'); } catch(e){ return {}; }
+}
+
+function salvarDisponibilidade(d){
+  localStorage.setItem('disp_acai', JSON.stringify(d));
+  if(!FIREBASE_URL) return;
+  ultimoSalvar = Date.now();
+  const { contador, visitas, mais_pedidos, ...resto } = d;
+  fetch(FIREBASE_URL + '/disp_acai.json', { method: 'PATCH', body: JSON.stringify(resto) })
+    .then(r => { if(!r.ok) alert('Não foi possível salvar para todos os clientes. No Firebase, confira se as regras foram publicadas (erro ' + r.status + ').'); })
+    .catch(() => alert('Sem conexão: o esgotado não foi enviado para os clientes.'));
+}
+
+async function sincronizarRemoto(){
+  if(!FIREBASE_URL || document.visibilityState === 'hidden' || Date.now() - ultimoSalvar < 6000) return;
+  try{
+    const d = (await (await fetch(FIREBASE_URL + '/disp_acai.json')).json()) || {};
+    delete d.contador; delete d.visitas; delete d.mais_pedidos;
+    if(JSON.stringify(d) === localStorage.getItem('disp_acai')) return;
+    localStorage.setItem('disp_acai', JSON.stringify(d));
+    montarBotoesControle();
+  }catch(e){}
+}
+
+const diaBR = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
+
+function minutosAgoraBR(){
+  const p = new Intl.DateTimeFormat('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+  return Number(p.find(x => x.type === 'hour').value) * 60 + Number(p.find(x => x.type === 'minute').value);
+}
+
+function foraDoHorario(){ const m = minutosAgoraBR(); return m < HORA_ABRE * 60 || m >= HORA_FECHA * 60; }
+
+function proximaHoraBR(h){
+  const br = new Date(Date.now() - 3 * 3600e3);
+  let alvo = Date.UTC(br.getUTCFullYear(), br.getUTCMonth(), br.getUTCDate(), h);
+  if(alvo <= br.getTime()) alvo += 24 * 3600e3;
+  return alvo + 3 * 3600e3;
+}
+
+function lojaModo(){ const d = carregarDisponibilidade(); return (d.loja && d.loja.ate > Date.now() && d.loja.modo) || 'auto'; }
+
+function lojaFechada(){ const m = lojaModo(); return m === 'fechada' ? true : m === 'aberta' ? false : foraDoHorario(); }
+
+function textoAjusteManual(){
+  const d = carregarDisponibilidade();
+  if(lojaModo() === 'auto') return '';
+  return ' (ajuste manual até ' + new Date(d.loja.ate).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')';
+}
+
+function temposAtuais(){ const d = carregarDisponibilidade(); return Object.assign({}, TEMPOS_PADRAO, d.tempos || {}); }
+
+function precoExtra(){ const d = carregarDisponibilidade(); return Object.assign({ f: 2, a: 2 }, d.extras || {}); }
+
+function estaIndisponivel(tipo, nome){
+  const d = carregarDisponibilidade();
+  return d[tipo] && d[tipo][nome] === false;
+}
+
+function alternarDisponibilidade(tipo, nome){
+  const d = carregarDisponibilidade();
+  if(!d[tipo]) d[tipo] = {};
+  d[tipo][nome] = !(d[tipo][nome] !== false);
+  salvarDisponibilidade(d);
+  montarBotoesControle();
+}
+
+function alternarLoja(){
+  const abrir = lojaFechada();
+  const fora = foraDoHorario();
+  const d = carregarDisponibilidade();
+  d.loja = abrir ? (fora ? { modo: 'aberta', ate: proximaHoraBR(HORA_FECHA) } : { modo: 'auto', ate: 0 })
+               : (fora ? { modo: 'auto', ate: 0 } : { modo: 'fechada', ate: proximaHoraBR(HORA_ABRE) });
+  salvarDisponibilidade(d); montarBotoesControle();
+}
+
+function retiradaSo(){ const d = carregarDisponibilidade(); return !!(d.soRetirada && d.soRetirada.ate > Date.now()); }
+
+function alternarSoRetirada(){
+  const d = carregarDisponibilidade(); d.soRetirada = { ate: retiradaSo() ? 0 : proximaHoraBR(0) };
+  salvarDisponibilidade(d); montarBotoesControle();
+}
+
+async function zerarVisitas(){
+  if(!FIREBASE_URL) return;
+  if(!confirm('Zerar as visitas de hoje? Os pedidos não são afetados.')) return;
+  try{
+    const r = await fetch(FIREBASE_URL + '/disp_acai/visitas/' + diaBR() + '.json', { method: 'PUT', body: '0' });
+    if(!r.ok) throw new Error(r.status);
+    atualizarPedidosHoje();
+  }catch(e){ alert('Não foi possível zerar agora. Tente de novo.'); }
+}
+
+async function atualizarPedidosHoje(){
+  const el = document.getElementById('pedidos-hoje'); if(!el) return;
+  const [ano, mes, dia] = diaBR().split('-');
+  const rotulo = 'Hoje (' + dia + '/' + mes + '): ';
+  if(!FIREBASE_URL){ el.textContent = rotulo + '—'; return; }
+  try{
+    const [v, p] = await Promise.all(['visitas', 'contador'].map(k => fetch(FIREBASE_URL + '/disp_acai/' + k + '/' + diaBR() + '.json').then(r => r.json())));
+    el.textContent = rotulo + (typeof v === 'number' ? v : 0) + ' visitas • ' + (typeof p === 'number' ? p : 0) + ' pedidos';
+  }catch(e){ el.textContent = rotulo + '—'; }
+}
+
+async function atualizarMaisPedidos(){
+  const el = document.getElementById('mais-pedidos'); if(!el || !FIREBASE_URL) return;
+  try{
+    const dados = (await (await fetch(FIREBASE_URL + '/disp_acai/mais_pedidos.json')).json()) || {};
+    const ini = new Date(Date.parse(diaBR() + 'T00:00:00Z') - 6 * 864e5).toISOString().slice(0, 10), soma = {};
+    Object.keys(dados).filter(d => d >= ini).forEach(d => Object.entries(dados[d]).forEach(([cat, itens]) => Object.entries(itens).forEach(([nome, q]) => { (soma[cat] = soma[cat] || {})[nome] = ((soma[cat] || {})[nome] || 0) + q; })));
+    el.innerHTML = '<p style="font-weight:700;color:#FACC15;margin:0 0 4px;font-size:13px">Mais pedidos (últimos 7 dias)</p>' +
+      ['Sabores', 'Tamanhos', 'Frutas', 'Acompanhamentos', 'Coberturas'].map(cat => {
+        const top = Object.entries(soma[cat] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
+        return '<p style="font-size:12px;margin:2px 0"><strong>' + cat + ':</strong> ' + (top.length ? top.map(([nm, q]) => nm + ' (' + q + ')').join(', ') : '—') + '</p>';
+      }).join('');
+  }catch(e){}
+}
+
+function montarBotoesControle(){
+  const container = document.getElementById('botoes-controle');
+  if(!container) return;
+  const grupos = [
+    {titulo:'Sabores', itens:[['sabor','Açaí'],['sabor','Cupuaçu'],['sabor','Mangaba']]},
+    {titulo:'Frutas', itens:[['fruta','Banana'],['fruta','Uva Verde'],['fruta','Morango'],['fruta','Manga'],['fruta','Abacaxi']]},
+    {titulo:'Acompanhamentos', itens:[['acomp','Leite em Pó'],['acomp','Paçoca'],['acomp','Amendoim'],['acomp','Ovomaltine'],['acomp','Sucrilhos'],['acomp','Chocoboll'],['acomp','Granola'],['acomp','Granulado'],['acomp','Confete']]},
+    {titulo:'Coberturas', itens:[['cobert','Cobertura de Chocolate'],['cobert','Cobertura de Morango'],['cobert','Cobertura de Leite Condensado']]}
+  ];
+  const fechadaAgora = lojaFechada();
+  let html = `<button class="btn-ctrl ${fechadaAgora?'off':'ok'}" style="width:100%;padding:14px;font-size:16px;margin:4px 0 4px" onclick="alternarLoja()">${fechadaAgora?'🔓 ABRIR LOJA agora':'🔒 FECHAR LOJA agora'}</button><p style="font-size:12px;margin:0 0 6px">Horário automático: abre às ${HORA_ABRE}h e fecha às ${HORA_FECHA}h. Agora: ${foraDoHorario()?'fora do horário':'dentro do horário'}. Loja ${fechadaAgora?'FECHADA':'ABERTA'}${textoAjusteManual()}.</p>`;
+  html += `<button class="btn-ctrl ${retiradaSo()?'off':'ok'}" style="width:100%;padding:14px;font-size:16px;margin:2px 0 6px" onclick="alternarSoRetirada()">${retiradaSo()?'🛵 ATIVAR ENTREGA de novo (hoje só retirada)':'🏪 SÓ RETIRADA hoje'}</button>`;
+  grupos.forEach(g => {
+    html += `<p style="font-weight:700;color:#2D0C5E;margin:10px 0 4px;font-size:13px">${g.titulo}</p><div style="display:flex;flex-wrap:wrap">`;
+    g.itens.forEach(([tipo,nome]) => {
+      const off = estaIndisponivel(tipo, nome);
+      html += `<button class="btn-ctrl ${off?'off':'ok'}" onclick="alternarDisponibilidade('${tipo}','${nome}')">${off?'🚫':'✅'} ${nome.replace('Cobertura de ','')}</button>`;
+    });
+    html += '</div>';
+  });
+  const pr = (k, titulo, grade) => {
+    const d = carregarDisponibilidade();
+    const arr = d.precos && d.precos[k];
+    let h = `<p style="font-size:12px;margin:8px 0 4px">${titulo}</p><div style="display:flex;flex-wrap:wrap;gap:6px">`;
+    NOMES_TAM.forEach((nm, i) => { h += `<label style="font-size:11px">${nm}<br><input id="pr-${k}${i}" type="number" step="0.5" min="0" value="${arr && arr[i] != null ? arr[i] : ''}" style="width:68px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label>`; });
+    return h + '</div>';
+  };
+  html += `<p style="font-weight:700;color:#2D0C5E;margin:14px 0 0;font-size:13px">Preços (R$)</p>` + pr('t', 'Tradicional', 'grade-tradicional') + pr('n', 'Com Nutella', 'grade-nutella') + `<button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarPrecos()">💾 Salvar preços</button>`;
+  const tpo = temposAtuais();
+  html += `<p style="font-weight:700;color:#2D0C5E;margin:14px 0 4px;font-size:13px">Tempo estimado</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Entrega<br><input id="tp-e" value="${tpo.e}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Retirada<br><input id="tp-r" value="${tpo.r}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarTempos()">💾 Salvar tempos</button>`;
+  const pex = precoExtra();
+  html += `<p style="font-weight:700;color:#2D0C5E;margin:14px 0 4px;font-size:13px">Preço de cada extra (R$)</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Fruta extra<br><input id="ex-f" type="number" step="0.5" min="0" value="${pex.f}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Acomp. extra<br><input id="ex-a" type="number" step="0.5" min="0" value="${pex.a}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarExtras()">💾 Salvar extras</button>`;
+  html = `<p id="pedidos-hoje" style="font-weight:700;color:#2D0C5E;background:#FACC15;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:15px">Pedidos de hoje: ...</p>` + `<button class="btn-ctrl off" style="width:100%;padding:10px;margin:0 0 8px;font-size:13px" onclick="zerarVisitas()">🔄 Zerar visitas de hoje</button><div id="mais-pedidos" style="margin:0 0 10px;padding:8px 10px;border:1px solid #7B2CBF;border-radius:10px;font-size:12px">Carregando mais pedidos...</div>` + html;
+  container.innerHTML = html;
+  atualizarPedidosHoje(); atualizarMaisPedidos();
+}
+
+function salvarPrecos(){
+  const le = k => NOMES_TAM.map((_, i) => parseFloat(String(document.getElementById('pr-' + k + i).value).replace(',', '.')));
+  const t = le('t'), n = le('n');
+  if([...t, ...n].some(v => isNaN(v) || v < 0)){ alert('Preencha todos os preços com números válidos.'); return; }
+  const d = carregarDisponibilidade(); d.precos = { t, n };
+  salvarDisponibilidade(d); montarBotoesControle(); alert('Preços salvos!');
+}
+
+function salvarTempos(){
+  const d = carregarDisponibilidade();
+  d.tempos = { e: document.getElementById('tp-e').value.trim() || TEMPOS_PADRAO.e, r: document.getElementById('tp-r').value.trim() || TEMPOS_PADRAO.r };
+  salvarDisponibilidade(d); montarBotoesControle(); alert('Tempos salvos!');
+}
+
+function salvarExtras(){
+  const f = parseFloat(String(document.getElementById('ex-f').value).replace(',', '.')), a = parseFloat(String(document.getElementById('ex-a').value).replace(',', '.'));
+  if(isNaN(f) || isNaN(a) || f < 0 || a < 0){ alert('Preencha com números válidos.'); return; }
+  const d = carregarDisponibilidade(); d.extras = { f, a };
+  salvarDisponibilidade(d); montarBotoesControle(); alert('Preços dos extras salvos!');
+}
+
+// ===== ALTERNAR PAINEL DE CONTROLE (botão engrenagem) =====
+function alternarPainel(){
+  const p = document.getElementById('painel-controle');
+  if(!p) return;
+  if(p.style.display === 'block'){ p.style.display = 'none'; return; }
+  p.style.display = 'block';
+  montarBotoesControle();
+}

@@ -83,14 +83,6 @@
   .tag-esgotado { position: absolute; top: 4px; right: 6px; font-size: 9px; background: #B91C1C; color: #fff; padding: 2px 5px; border-radius: 4px; font-weight: 700; }
   .titulo { font-family: 'Fredoka One', sans-serif; color: #FACC15; }
   .preco { color: #FACC15; font-weight: 700; }
-  .engrenagem { position: fixed; top: 4px; left: 4px; z-index: 100; width: 30px; height: 30px; border-radius: 50%; background: transparent; border: none; color: #FACC15; display: flex; align-items: center; justify-content: center; cursor: pointer; opacity: .05; transition: opacity .3s; }
-  .engrenagem svg { width: 16px; height: 16px; }
-  .engrenagem:hover { opacity: .7; }
-  .painel { position: fixed; top: 64px; left: 14px; right: 14px; max-width: 480px; z-index: 99; background: #2D0C5E; border: 2px solid #7B2CBF; border-radius: 16px; padding: 16px; max-height: 82vh; overflow-y: auto; opacity: 0; pointer-events: none; transform: translateY(-8px); transition: all .3s; }
-  .painel.aberto { opacity: 1; pointer-events: auto; transform: translateY(0); }
-  .btn-ctrl { padding: 6px 10px; border-radius: 8px; font-size: 12px; font-weight: 700; color: #fff; border: none; cursor: pointer; margin: 3px; }
-  .btn-ctrl.ok { background: #22C55E; }
-  .btn-ctrl.off { background: #EF4444; }
   .bloqueado { opacity: .6; pointer-events: none; }
   input[type=checkbox], input[type=radio] { display: none; }
   .btn-enviar { width: 100%; padding: 18px; border-radius: 999px; font-size: 20px; font-weight: 700; border: none; cursor: pointer; transition: all .2s; }
@@ -133,33 +125,7 @@
 })();
 </script>
 
-<!-- ENGRENAGEM / PAINEL DE CONTROLE -->
-<div class="engrenagem" onclick="alternarPainel()"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 0 0 .12-.61l-1.92-3.32a.488.488 0 0 0-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 0 0-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 0 0-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg></div>
-<div class="painel" id="painel">
-  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h3 class="titulo" style="font-size:20px;margin:0">Painel de Controle</h3>
-    <div style="display:flex;align-items:center;gap:10px">
-      <button type="button" onclick="bloquearPainel()" title="Bloquear o painel neste aparelho" style="background:none;border:1px solid #FACC15;color:#FACC15;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer">Bloquear</button>
-      <span onclick="alternarPainel()" style="cursor:pointer;font-size:22px;color:#FACC15">&times;</span>
-    </div>
-  </div>
-  <p style="font-size:12px;color:#FACC15;margin:0 0 10px">Clique para marcar como esgotado. Fica salvo automaticamente.</p>
-  <div id="botoes-controle"></div>
-</div>
 
-<!-- TRANCA DO PAINEL: pede o e-mail da loja só uma vez por aparelho -->
-<div id="tranca" onclick="if(event.target===this)fecharTranca()" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(15,5,40,.85);padding:16px;align-items:center;justify-content:center">
-  <div style="width:100%;max-width:340px;background:#fff;border-radius:16px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.5)">
-    <h3 class="titulo" style="margin:0 0 6px;color:#2D0C5E;font-size:20px">Painel da loja</h3>
-    <p style="margin:0 0 10px;font-size:13px;color:#5A189A">Digite o e-mail da loja. Você só precisa fazer isso uma vez neste aparelho.</p>
-    <input id="tranca-email" type="email" inputmode="email" autocomplete="username" placeholder="E-mail da loja" onkeydown="if(event.key==='Enter')liberarPainel();else if(event.key==='Escape')fecharTranca()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #C4B5FD;border-radius:10px;font-size:16px;margin:0 0 6px">
-    <p id="tranca-erro" style="color:#DC2626;font-size:13px;margin:0 0 8px;min-height:18px"></p>
-    <div style="display:flex;gap:8px">
-      <button type="button" onclick="fecharTranca()" style="flex:1;background:#E5DAF7;color:#2D0C5E;border:none;border-radius:999px;padding:12px;font-weight:700;font-size:15px;cursor:pointer">Cancelar</button>
-      <button type="button" onclick="liberarPainel()" style="flex:1;background:#7B2CBF;color:#fff;border:none;border-radius:999px;padding:12px;font-weight:700;font-size:15px;cursor:pointer">Entrar</button>
-    </div>
-  </div>
-</div>
 
 <!-- CABECALHO -->
 <header style="background:#2D0C5E;padding:20px;text-align:center;border-bottom:2px solid #5A189A">
@@ -417,77 +383,23 @@ let precoBase = 0, limiteFrutas = 0, limiteAcomp = 0;
 let memFrutas = [], memAcomp = [];
 let tamanhoEscolhido = '', formaPagamento = '', formaRecebimento = '', nomeCliente = '';
 
-// ===== PAINEL DE CONTROLE =====
-// O e-mail da loja libera o painel NESTE aparelho na primeira vez; depois abre direto.
-const PIN_PAINEL = '1524'; // senha antiga: continua valendo como reserva
-const EMAIL_PAINEL = 'admacai@gmail.com';
-const CHAVE_PAINEL = 'painel_liberado';
-function painelLiberado(){ try{ return localStorage.getItem(CHAVE_PAINEL) === '1'; }catch(e){ return false; } }
-function alternarPainel(){
-  const p = document.getElementById('painel');
-  if(p.classList.contains('aberto')){ p.classList.remove('aberto'); return; } // fechar não pede nada
-  if(!painelLiberado()){ abrirTranca(); return; }
-  abrirPainel(p);
-}
-function abrirPainel(p){
-  p.classList.add('aberto');
-  try{ localStorage.setItem('equipe_acai', '1'); }catch(e){} // aparelho da equipe: as próximas visitas dele não entram na contagem
-  removerMinhaVisita();
-  atualizarPedidosHoje(); atualizarMaisPedidos();
-}
-function abrirTranca(){
-  const i = document.getElementById('tranca-email');
-  const t = document.getElementById('tranca');
-  document.getElementById('tranca-erro').textContent = '';
-  i.value = '';
-  t.style.display = 'flex';
-  setTimeout(() => { try{ i.focus(); }catch(e){} }, 60);
-}
-function fecharTranca(){ document.getElementById('tranca').style.display = 'none'; }
-function liberarPainel(){
-  const i = document.getElementById('tranca-email');
-  const v = String(i.value || '').trim().toLowerCase();
-  if(v === EMAIL_PAINEL || v === PIN_PAINEL){
-    try{ localStorage.setItem(CHAVE_PAINEL, '1'); }catch(e){}
-    fecharTranca();
-    abrirPainel(document.getElementById('painel'));
-  } else {
-    document.getElementById('tranca-erro').textContent = 'E-mail incorreto. Tente de novo.';
-    try{ i.select(); }catch(e){}
-  }
-}
-function bloquearPainel(){
-  try{ localStorage.removeItem(CHAVE_PAINEL); }catch(e){}
-  document.getElementById('painel').classList.remove('aberto');
-  const t = document.createElement('div');
-  t.textContent = '🔒 Painel bloqueado neste aparelho.';
-  t.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:500;background:#2D0C5E;color:#FACC15;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);text-align:center';
-  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
-}
-
+// ===== DISPONIBILIDADE (estoque, preços, tempos) - LÊ DO LOCALSTORAGE / FIREBASE =====
 function carregarDisponibilidade(){
   try { return JSON.parse(localStorage.getItem('disp_acai') || '{}'); } catch(e){ return {}; }
 }
-// Para o "esgotado" valer em todos os aparelhos: cole aqui a URL do Firebase Realtime Database
-const FIREBASE_URL = 'https://acai-da-fernanda-default-rtdb.firebaseio.com'; // ex.: 'https://meu-projeto-default-rtdb.firebaseio.com'
+// Para o "esgotado" valer em todos os aparelhos: URL do Firebase Realtime Database (somente leitura no site do cliente)
+const FIREBASE_URL = 'https://acai-da-fernanda-default-rtdb.firebaseio.com';
 let ultimoSalvar = 0;
-function salvarDisponibilidade(d){
-  localStorage.setItem('disp_acai', JSON.stringify(d));
-  if(!FIREBASE_URL) return;
-  ultimoSalvar = Date.now();
-  const { contador, visitas, mais_pedidos, ...resto } = d; // o contador de pedidos é gravado à parte, não pode ser sobrescrito
-  fetch(FIREBASE_URL + '/disp_acai.json', { method: 'PATCH', body: JSON.stringify(resto) })
-    .then(r => { if(!r.ok) alert('Não foi possível salvar para todos os clientes. No Firebase, confira se as regras foram publicadas (erro ' + r.status + ').'); })
-    .catch(() => alert('Sem conexão: o esgotado não foi enviado para os clientes.'));
-}
+
+// Sincroniza do Firebase para o localStorage (apenas leitura, não grava)
 async function sincronizarRemoto(){
-  if(!FIREBASE_URL || document.visibilityState === 'hidden' || Date.now() - ultimoSalvar < 6000) return; // aba escondida não consulta (economiza o Firebase e a bateria) // espera o envio terminar antes de reler
+  if(!FIREBASE_URL || document.visibilityState === 'hidden' || Date.now() - ultimoSalvar < 6000) return;
   try{
     const d = (await (await fetch(FIREBASE_URL + '/disp_acai.json')).json()) || {};
     delete d.contador; delete d.visitas; delete d.mais_pedidos;
     if(JSON.stringify(d) === localStorage.getItem('disp_acai')) return;
     localStorage.setItem('disp_acai', JSON.stringify(d));
-    aplicarDisponibilidade(); montarBotoesControle();
+    aplicarDisponibilidade();
   }catch(e){}
 }
 
@@ -504,59 +416,6 @@ async function proximoNumeroPedido(){
   try{ localStorage.setItem(k, n); }catch(e){}
   return String(n);
 }
-// ===== MAIS PEDIDOS (sabores, tamanhos e complementos; últimos 7 dias, aparece no painel) =====
-function registrarMaisPedidos(copos){
-  if(!FIREBASE_URL) return;
-  const n = {}, add = (cat, nome) => { const k = cat + '/' + String(nome).replace(/[.$#\[\]\/]/g, ''); n[k] = (n[k] || 0) + 1; };
-  copos.forEach(c => { c.sabores.forEach(x => add('Sabores', x)); add('Tamanhos', c.tam); c.frutas.forEach(x => add('Frutas', x)); c.acomp.forEach(x => add('Acompanhamentos', x)); c.cobert.forEach(x => add('Coberturas', x)); });
-  const body = {}; Object.keys(n).forEach(k => { body[k] = { '.sv': { increment: n[k] } }; });
-  fetch(FIREBASE_URL + '/disp_acai/mais_pedidos/' + diaBR() + '.json', { method: 'PATCH', body: JSON.stringify(body) }).catch(() => {});
-}
-async function atualizarMaisPedidos(){
-  const el = document.getElementById('mais-pedidos'); if(!el || !FIREBASE_URL) return;
-  try{
-    const dados = (await (await fetch(FIREBASE_URL + '/disp_acai/mais_pedidos.json')).json()) || {};
-    const ini = new Date(Date.parse(diaBR() + 'T00:00:00Z') - 6 * 864e5).toISOString().slice(0, 10), soma = {};
-    Object.keys(dados).filter(d => d >= ini).forEach(d => Object.entries(dados[d]).forEach(([cat, itens]) => Object.entries(itens).forEach(([nome, q]) => { (soma[cat] = soma[cat] || {})[nome] = ((soma[cat] || {})[nome] || 0) + q; })));
-    el.innerHTML = '<p style="font-weight:700;color:#FACC15;margin:0 0 4px;font-size:13px">Mais pedidos (últimos 7 dias)</p>' +
-      ['Sabores', 'Tamanhos', 'Frutas', 'Acompanhamentos', 'Coberturas'].map(cat => {
-        const top = Object.entries(soma[cat] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        return '<p style="font-size:12px;margin:2px 0"><strong>' + cat + ':</strong> ' + (top.length ? top.map(([nm, q]) => esc(nm) + ' (' + q + ')').join(', ') : '—') + '</p>';
-      }).join('');
-  }catch(e){}
-}
-async function removerMinhaVisita(){ // quem abre o painel é da equipe: a visita que ele acabou de fazer sai da contagem
-  const dia = sessionStorage.getItem('visita_contada');
-  if(!FIREBASE_URL || !dia) return;
-  sessionStorage.removeItem('visita_contada'); // só tira uma vez
-  try{
-    const url = FIREBASE_URL + '/disp_acai/visitas/' + dia + '.json';
-    const atual = await (await fetch(url)).json();
-    if(typeof atual === 'number' && atual > 0) await fetch(url, { method: 'PUT', body: JSON.stringify({ '.sv': { increment: -1 } }) });
-  }catch(e){}
-  atualizarPedidosHoje();
-}
-async function zerarVisitas(){
-  if(!FIREBASE_URL) return;
-  if(!confirm('Zerar as visitas de hoje? Os pedidos não são afetados.')) return;
-  try{
-    const r = await fetch(FIREBASE_URL + '/disp_acai/visitas/' + diaBR() + '.json', { method: 'PUT', body: '0' });
-    if(!r.ok) throw new Error(r.status);
-    sessionStorage.setItem('visita', '1'); sessionStorage.removeItem('visita_contada'); // zerar já levou a sua visita embora
-    atualizarPedidosHoje();
-  }catch(e){ alert('Não foi possível zerar agora. Tente de novo.'); }
-}
-async function atualizarPedidosHoje(){
-  const el = document.getElementById('pedidos-hoje'); if(!el) return;
-  const [ano, mes, dia] = diaBR().split('-');
-  const rotulo = 'Hoje (' + dia + '/' + mes + '): ';
-  if(!FIREBASE_URL){ el.textContent = rotulo + '—'; return; }
-  try{
-    const [v, p] = await Promise.all(['visitas', 'contador'].map(k => fetch(FIREBASE_URL + '/disp_acai/' + k + '/' + diaBR() + '.json').then(r => r.json())));
-    el.textContent = rotulo + (typeof v === 'number' ? v : 0) + ' visitas • ' + (typeof p === 'number' ? p : 0) + ' pedidos'; // zera sozinho à meia-noite
-  }catch(e){ el.textContent = rotulo + '—'; }
-}
-setInterval(() => { if(document.getElementById('painel').classList.contains('aberto')) atualizarPedidosHoje(); }, 15000);
 
 // ===== HORÁRIO AUTOMÁTICO (13:00 às 22:00, horário de Brasília) + FECHAR/ABRIR MANUAL =====
 const HORA_ABRE = 13, HORA_FECHA = 22;
@@ -575,19 +434,6 @@ function proximaHoraBR(h){ // próximo instante em que o relógio de Brasília m
 }
 function lojaModo(){ const d = carregarDisponibilidade(); return (d.loja && d.loja.ate > Date.now() && d.loja.modo) || 'auto'; }
 function lojaFechada(){ const m = lojaModo(); return m === 'fechada' ? true : m === 'aberta' ? false : foraDoHorario(); }
-function alternarLoja(){
-  const abrir = lojaFechada();
-  const fora = foraDoHorario();
-  const d = carregarDisponibilidade();
-  d.loja = abrir ? (fora ? { modo: 'aberta', ate: proximaHoraBR(HORA_FECHA) } : { modo: 'auto', ate: 0 })
-                 : (fora ? { modo: 'auto', ate: 0 } : { modo: 'fechada', ate: proximaHoraBR(HORA_ABRE) });
-  salvarDisponibilidade(d); aplicarDisponibilidade(); montarBotoesControle();
-}
-function textoAjusteManual(){
-  const d = carregarDisponibilidade();
-  if(lojaModo() === 'auto') return '';
-  return ' (ajuste manual até ' + new Date(d.loja.ate).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ')';
-}
 function aplicarLoja(){
   const f = lojaFechada(), av = document.getElementById('aviso-fechada');
   av.style.display = f ? 'block' : 'none';
@@ -599,7 +445,7 @@ function aplicarLoja(){
 }
 setInterval(() => atualizarResumo(), 30000);
 
-// ===== PREÇOS EDITÁVEIS (valem para todos os clientes) =====
+// ===== PREÇOS (valem para todos os clientes - só leitura no site do cliente) =====
 const NOMES_TAM = ['200ml', '300ml', '500ml', '700ml', '1 Litro'];
 function aplicarPrecos(){
   const d = carregarDisponibilidade(); if(!d.precos) return;
@@ -612,14 +458,6 @@ function aplicarPrecos(){
       if(el.querySelector('input').checked) precoBase = Number(arr[i]);
     });
   });
-}
-function salvarPrecos(){
-  const le = k => NOMES_TAM.map((_, i) => parseFloat(String(document.getElementById('pr-' + k + i).value).replace(',', '.')));
-  const t = le('t'), n = le('n');
-  if([...t, ...n].some(v => isNaN(v) || v < 0)){ alert('Preencha todos os preços com números válidos.'); return; }
-  const d = carregarDisponibilidade(); d.precos = { t, n };
-  salvarDisponibilidade(d); aplicarDisponibilidade(); montarBotoesControle();
-  alert('Preços salvos!');
 }
 
 // ===== LEMBRAR NOME E ENDEREÇO DO CLIENTE =====
@@ -661,15 +499,6 @@ function estaIndisponivel(tipo, nome){
   return d[tipo] && d[tipo][nome] === false;
 }
 
-function alternarDisponibilidade(tipo, nome){
-  const d = carregarDisponibilidade();
-  if(!d[tipo]) d[tipo] = {};
-  d[tipo][nome] = !(d[tipo][nome] !== false);
-  salvarDisponibilidade(d);
-  aplicarDisponibilidade();
-  montarBotoesControle();
-}
-
 function aplicarDisponibilidade(){
   aplicarPrecos();
   let saborRemovido = false;
@@ -707,40 +536,6 @@ function aplicarDisponibilidade(){
     if(antes !== foto()) setTimeout(() => alert('Algum item do seu pedido acabou e foi retirado. Confira o resumo.'), 50);
   }
   atualizarLimites();
-}
-function montarBotoesControle(){
-  const container = document.getElementById('botoes-controle');
-  const grupos = [
-    {titulo:'Sabores', itens:[['sabor','Açaí'],['sabor','Cupuaçu'],['sabor','Mangaba']]},
-    {titulo:'Frutas', itens:[['fruta','Banana'],['fruta','Uva Verde'],['fruta','Morango'],['fruta','Manga'],['fruta','Abacaxi']]},
-    {titulo:'Acompanhamentos', itens:[['acomp','Leite em Pó'],['acomp','Paçoca'],['acomp','Amendoim'],['acomp','Ovomaltine'],['acomp','Sucrilhos'],['acomp','Chocoboll'],['acomp','Granola'],['acomp','Granulado'],['acomp','Confete']]},
-    {titulo:'Coberturas', itens:[['cobert','Cobertura de Chocolate'],['cobert','Cobertura de Morango'],['cobert','Cobertura de Leite Condensado']]}
-  ];
-  const fechadaAgora = lojaFechada(), modo = lojaModo();
-  let html = `<button class="btn-ctrl ${fechadaAgora?'off':'ok'}" style="width:100%;padding:14px;font-size:16px;margin:4px 0 4px" onclick="alternarLoja()">${fechadaAgora?'🔓 ABRIR LOJA agora':'🔒 FECHAR LOJA agora'}</button><p style="font-size:12px;margin:0 0 6px">Horário automático: abre às ${HORA_ABRE}h e fecha às ${HORA_FECHA}h. Agora: ${foraDoHorario()?'fora do horário':'dentro do horário'}. Loja ${fechadaAgora?'FECHADA':'ABERTA'}${textoAjusteManual()}.</p>`;
-  html += `<button class="btn-ctrl ${retiradaSo()?'off':'ok'}" style="width:100%;padding:14px;font-size:16px;margin:2px 0 6px" onclick="alternarSoRetirada()">${retiradaSo()?'🛵 ATIVAR ENTREGA de novo (hoje só retirada)':'🏪 SÓ RETIRADA hoje'}</button>`;
-  grupos.forEach(g => {
-    html += `<p style="font-weight:700;color:#FACC15;margin:10px 0 4px;font-size:13px">${g.titulo}</p><div style="display:flex;flex-wrap:wrap">`;
-    g.itens.forEach(([tipo,nome]) => {
-      const off = estaIndisponivel(tipo, nome);
-      html += `<button class="btn-ctrl ${off?'off':'ok'}" onclick="alternarDisponibilidade('${tipo}','${nome}')">${off?'🚫':'✅'} ${nome.replace('Cobertura de ','')}</button>`;
-    });
-    html += '</div>';
-  });
-  const pr = (k, titulo, grade) => {
-    const els = document.querySelectorAll('#' + grade + ' .opcao');
-    let h = `<p style="font-size:12px;margin:8px 0 4px">${titulo}</p><div style="display:flex;flex-wrap:wrap;gap:6px">`;
-    NOMES_TAM.forEach((nm, i) => { h += `<label style="font-size:11px">${nm}<br><input id="pr-${k}${i}" type="number" step="0.5" min="0" value="${els[i] ? els[i].dataset.preco : ''}" style="width:68px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#4A1599;color:#FACC15;font-weight:700"></label>`; });
-    return h + '</div>';
-  };
-  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 0;font-size:13px">Preços (R$)</p>` + pr('t', 'Tradicional', 'grade-tradicional') + pr('n', 'Com Nutella', 'grade-nutella') + `<button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarPrecos()">💾 Salvar preços</button>`;
-  const tpo = temposAtuais();
-  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Tempo estimado</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Entrega<br><input id="tp-e" value="${tpo.e}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#4A1599;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Retirada<br><input id="tp-r" value="${tpo.r}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#4A1599;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarTempos()">💾 Salvar tempos</button>`;
-  const pex = precoExtra();
-  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Preço de cada extra (R$)</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Fruta extra<br><input id="ex-f" type="number" step="0.5" min="0" value="${pex.f}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#4A1599;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Acomp. extra<br><input id="ex-a" type="number" step="0.5" min="0" value="${pex.a}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#4A1599;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarExtras()">💾 Salvar extras</button>`;
-  html = `<p id=\"pedidos-hoje\" style=\"font-weight:700;color:#2D0C5E;background:#FACC15;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:15px\">Pedidos de hoje: ...</p>` + `<button class="btn-ctrl off" style="width:100%;padding:10px;margin:0 0 8px;font-size:13px" onclick="zerarVisitas()">🔄 Zerar visitas de hoje</button><div id=\"mais-pedidos\" style=\"margin:0 0 10px;padding:8px 10px;border:1px solid #7B2CBF;border-radius:10px;font-size:12px\">Carregando mais pedidos...</div>` + html;
-  container.innerHTML = html;
-  atualizarPedidosHoje(); atualizarMaisPedidos();
 }
 
 function atualizarVisualAdicional(){
@@ -931,18 +726,13 @@ async function contarVisita(){
   }catch(e){}
 }
 
-// ===== TEMPO ESTIMADO (editável no painel) =====
+// ===== TEMPO ESTIMADO (valem para todos os clientes - só leitura no site do cliente) =====
 const TEMPOS_PADRAO = { e: '30 a 50 minutos', r: '15 a 20 minutos' };
 function temposAtuais(){ const d = carregarDisponibilidade(); return Object.assign({}, TEMPOS_PADRAO, d.tempos || {}); }
 function textoTempo(){ const t = temposAtuais(); return formaRecebimento === 'Entrega' ? t.e : formaRecebimento === 'Retirada' ? t.r : ''; }
 function atualizarTempo(){
   const el = document.getElementById('tempo-estimado'), t = textoTempo();
   el.innerHTML = !t ? '' : (formaRecebimento === 'Entrega' ? '🛵 Tempo estimado de entrega: ' : '🏪 Seu pedido fica pronto em cerca de ') + '<strong>' + esc(t) + '</strong>';
-}
-function salvarTempos(){
-  const d = carregarDisponibilidade();
-  d.tempos = { e: document.getElementById('tp-e').value.trim() || TEMPOS_PADRAO.e, r: document.getElementById('tp-r').value.trim() || TEMPOS_PADRAO.r };
-  salvarDisponibilidade(d); aplicarDisponibilidade(); montarBotoesControle(); alert('Tempos salvos!');
 }
 
 // ===== ABAS FRUTAS / ACOMPANHAMENTOS + EXTRAS PAGOS =====
@@ -954,18 +744,8 @@ function extrasDe(frutas, acomp){
   const pe = precoExtra(), nF = Math.max(0, frutas - limiteFrutas), nA = Math.max(0, acomp - limiteAcomp);
   return { nF, nA, valor: nF * Number(pe.f) + nA * Number(pe.a) };
 }
-function salvarExtras(){
-  const f = parseFloat(String(document.getElementById('ex-f').value).replace(',', '.')), a = parseFloat(String(document.getElementById('ex-a').value).replace(',', '.'));
-  if(isNaN(f) || isNaN(a) || f < 0 || a < 0){ alert('Preencha com números válidos.'); return; }
-  const d = carregarDisponibilidade(); d.extras = { f, a };
-  salvarDisponibilidade(d); aplicarDisponibilidade(); montarBotoesControle(); alert('Preços dos extras salvos!');
-}
 // ===== SÓ RETIRADA HOJE (vale até a meia-noite) =====
 function retiradaSo(){ const d = carregarDisponibilidade(); return !!(d.soRetirada && d.soRetirada.ate > Date.now()); }
-function alternarSoRetirada(){
-  const d = carregarDisponibilidade(); d.soRetirada = { ate: retiradaSo() ? 0 : proximaHoraBR(0) };
-  salvarDisponibilidade(d); aplicarDisponibilidade(); montarBotoesControle();
-}
 function aplicarSoRetirada(){
   const so = retiradaSo(), inp = document.querySelector('input[name="recebimento"][value="Entrega"]'), lab = inp.closest('.opcao');
   lab.classList.toggle('indisponivel', so); inp.disabled = so;
@@ -1360,24 +1140,11 @@ async function enviarPedido(){
   try{ localStorage.setItem('ultimo_pedido_acai', JSON.stringify(copos)); }catch(e){} // guarda para o botão "Repetir meu último pedido"
   if(enviado) salvarNoHistorico({ numero: String(numero), ts: Date.now(), total, entrega: !!d.entrega, copos }); // "Meus pedidos" no aparelho do cliente
   mostrarBtnRepetir();
-  registrarMaisPedidos(copos);
   limparRascunho(); // pedido enviado: não restaurar este pedido de novo (volta a salvar assim que o cliente mexer em algo)
   pedidoEnviado = true; // ao voltar para o site, reinicia o pedido
   if(enviado) voltouAoSite(); else location.href = url; // plano B: se não chegou na página admin, abre o WhatsApp
-  atualizarPedidosHoje();
   atualizarResumo();
 }
-
-// ===== FECHA PAINEL AO CLICAR FORA =====
-document.addEventListener('click', function(e){
-  const painel = document.getElementById('painel');
-  const eng = document.querySelector('.engrenagem');
-  // composedPath guarda o caminho do clique mesmo se o botao clicado foi recriado (re-render do painel)
-  const caminho = e.composedPath ? e.composedPath() : [];
-  const dentro = caminho.includes(painel) || painel.contains(e.target);
-  const naEngrenagem = caminho.includes(eng) || eng.contains(e.target);
-  if(!dentro && !naEngrenagem) painel.classList.remove('aberto');
-});
 
 // ===== RASCUNHO DO PEDIDO: salva ao sair da aba e restaura ao voltar (vale 1 hora) =====
 const RASCUNHO_KEY = 'rascunho_acai', RASCUNHO_VALIDADE_MIN = 60; // rascunho mais velho que isso é descartado
@@ -1494,12 +1261,11 @@ limparHistoricoDuplicado();
 mostrarBtnHistorico();
 contarVisita();
 aplicarDisponibilidade();
-montarBotoesControle();
 restaurarRascunho();
 sincronizarRemoto(); setInterval(sincronizarRemoto, 5000);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sincronizarRemoto(); }); // ao voltar para a aba, atualiza na hora
 // outras abas do mesmo navegador atualizam na hora
-window.addEventListener('storage', e => { if(e.key === 'disp_acai'){ aplicarDisponibilidade(); montarBotoesControle(); } });
+window.addEventListener('storage', e => { if(e.key === 'disp_acai'){ aplicarDisponibilidade(); } });
 
 // ===== ALERTA DE PEDIDO NO CELULAR DA LOJA (ntfy.sh — grátis, chega com o celular bloqueado) =====
 // O "tópico" funciona como uma senha: quem souber o nome recebe/postar. Não divulgue.

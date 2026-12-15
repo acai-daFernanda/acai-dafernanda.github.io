@@ -89,7 +89,7 @@
 </div>
 
 <div id="app" style="display:none">
-  <div class="topo"><h1>Pedidos</h1><div style="display:flex;gap:6px;align-items:center"><button id="btn-tela" onclick="alternarTela()" title="Impede a tela de apagar enquanto o painel está aberto">🔆 Tela ligada</button><button id="btn-testar" onclick="testarAlerta()" title="Enviar um alerta de teste para o celular">Testar</button><button onclick="auth.signOut()">Sair</button></div></div>
+  <div class="topo"><div style="display:flex;align-items:center;gap:6px"><h1 style="margin:0">Pedidos</h1><button id="btn-engrenagem" onclick="alternarPainel()" title="Painel de controle (estoque, preços, tempos, loja)" style="background:none;border:none;padding:6px 12px;font-size:16px;cursor:pointer">⚙️</button></div><div style="display:flex;gap:6px;align-items:center;margin-top:4px"><button id="btn-tela" onclick="alternarTela()" title="Impede a tela de apagar enquanto o painel está aberto">🔆 Tela ligada</button><button id="btn-testar" onclick="testarAlerta()" title="Enviar um alerta de teste para o celular">Testar</button><button onclick="auth.signOut()">Sair</button></div></div>
   <div class="abas">
     <button id="t-pend" class="on" onclick="aba('pend')">Aguardando (0)</button>
     <button id="t-fin" onclick="aba('fin')">Finalizados</button>
@@ -103,6 +103,15 @@
     <button class="can" onclick="limparTudo()" style="width:100%;margin-bottom:10px">Apagar todos os pedidos finalizados</button>
     <div id="l-fin"></div>
   </div>
+</div>
+
+<!-- PAINEL DE CONTROLE (abre/fecha com a engrenagem) -->
+<div id="painel-controle" style="display:none;padding:10px;background:#FACC15;border-radius:12px;margin-bottom:10px">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
+    <h3 style="margin:0;font-size:16px">Painel de Controle</h3>
+    <button onclick="alternarPainel()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#2D0C5E">&times;</button>
+  </div>
+  <div id="botoes-controle"></div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
