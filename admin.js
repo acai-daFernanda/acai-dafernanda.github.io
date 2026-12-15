@@ -176,4 +176,11 @@ function desenhar(){
   $('v-pend').innerHTML = ip.length ? ip.map(id => item(id, pend[id], '<div class="btns"><button class="fin" onclick="finalizar(\'' + id + '\')">Finalizar</button><button class="can" onclick="cancelar(\'' + id + '\')">Cancelar</button></div>')).join('') : '<p class="vazio">Nenhum pedido aguardando</p>';
   $('soma').textContent = ifn.length + ' pedido(s) • Total: ' + reais(ifn.reduce((t, id) => t + Number(fin[id].total || 0), 0));
   $('l-fin').innerHTML = ifn.length ? ifn.map(id => item(id, fin[id], '', true)).join('') : '<p class="vazio">Nenhum pedido finalizado neste dia</p>';
+// ===== TOQUE NA ENgrenAGEM DO PAINEL =====
+function alternarPainel(){
+  const p = document.getElementById('painel');
+  if(p.classList.contains('aberto')){ p.classList.remove('aberto'); return; }
+  if(!painelLiberado()){ abrirTranca(); return; }
+  abrirPainel(p);
+}
 }
