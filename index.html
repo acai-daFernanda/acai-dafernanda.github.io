@@ -459,7 +459,10 @@ function liberarPainel(){
 function bloquearPainel(){
   try{ localStorage.removeItem(CHAVE_PAINEL); }catch(e){}
   document.getElementById('painel').classList.remove('aberto');
-  alert('Painel bloqueado neste aparelho. Na próxima vez vai pedir o e-mail.');
+  const t = document.createElement('div');
+  t.textContent = '🔒 Painel bloqueado neste aparelho.';
+  t.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:500;background:#2D0C5E;color:#FACC15;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);text-align:center';
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
 }
 
 function carregarDisponibilidade(){
