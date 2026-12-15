@@ -138,10 +138,27 @@
 <div class="painel" id="painel">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
     <h3 class="titulo" style="font-size:20px;margin:0">Painel de Controle</h3>
-    <span onclick="alternarPainel()" style="cursor:pointer;font-size:22px;color:#FACC15">&times;</span>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button type="button" onclick="bloquearPainel()" title="Bloquear o painel neste aparelho" style="background:none;border:1px solid #FACC15;color:#FACC15;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer">Bloquear</button>
+      <span onclick="alternarPainel()" style="cursor:pointer;font-size:22px;color:#FACC15">&times;</span>
+    </div>
   </div>
   <p style="font-size:12px;color:#FACC15;margin:0 0 10px">Clique para marcar como esgotado. Fica salvo automaticamente.</p>
   <div id="botoes-controle"></div>
+</div>
+
+<!-- TRANCA DO PAINEL: pede o e-mail da loja só uma vez por aparelho -->
+<div id="tranca" onclick="if(event.target===this)fecharTranca()" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(15,5,40,.85);padding:16px;align-items:center;justify-content:center">
+  <div style="width:100%;max-width:340px;background:#fff;border-radius:16px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.5)">
+    <h3 class="titulo" style="margin:0 0 6px;color:#2D0C5E;font-size:20px">Painel da loja</h3>
+    <p style="margin:0 0 10px;font-size:13px;color:#5A189A">Digite o e-mail da loja. Você só precisa fazer isso uma vez neste aparelho.</p>
+    <input id="tranca-email" type="email" inputmode="email" autocomplete="username" placeholder="E-mail da loja" onkeydown="if(event.key==='Enter')liberarPainel();else if(event.key==='Escape')fecharTranca()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #C4B5FD;border-radius:10px;font-size:16px;margin:0 0 6px">
+    <p id="tranca-erro" style="color:#DC2626;font-size:13px;margin:0 0 8px;min-height:18px"></p>
+    <div style="display:flex;gap:8px">
+      <button type="button" onclick="fecharTranca()" style="flex:1;background:#E5DAF7;color:#2D0C5E;border:none;border-radius:999px;padding:12px;font-weight:700;font-size:15px;cursor:pointer">Cancelar</button>
+      <button type="button" onclick="liberarPainel()" style="flex:1;background:#7B2CBF;color:#fff;border:none;border-radius:999px;padding:12px;font-weight:700;font-size:15px;cursor:pointer">Entrar</button>
+    </div>
+  </div>
 </div>
 
 <!-- CABECALHO -->
@@ -401,17 +418,48 @@ let memFrutas = [], memAcomp = [];
 let tamanhoEscolhido = '', formaPagamento = '', formaRecebimento = '', nomeCliente = '';
 
 // ===== PAINEL DE CONTROLE =====
-const PIN_PAINEL = '1524';
+// O e-mail da loja libera o painel NESTE aparelho na primeira vez; depois abre direto.
+const PIN_PAINEL = '1524'; // senha antiga: continua valendo como reserva
+const EMAIL_PAINEL = 'admacai@gmail.com';
+const CHAVE_PAINEL = 'painel_liberado';
+function painelLiberado(){ try{ return localStorage.getItem(CHAVE_PAINEL) === '1'; }catch(e){ return false; } }
 function alternarPainel(){
   const p = document.getElementById('painel');
-  // pede a senha TODA vez que for abrir (fechar não pede)
-  if(!p.classList.contains('aberto') && prompt('Senha do painel:') !== PIN_PAINEL) return;
-  p.classList.toggle('aberto');
-  if(p.classList.contains('aberto')){
-    try{ localStorage.setItem('equipe_acai', '1'); }catch(e){} // aparelho da equipe: as próximas visitas dele não entram na contagem
-    removerMinhaVisita();
-    atualizarPedidosHoje(); atualizarMaisPedidos();
+  if(p.classList.contains('aberto')){ p.classList.remove('aberto'); return; } // fechar não pede nada
+  if(!painelLiberado()){ abrirTranca(); return; }
+  abrirPainel(p);
+}
+function abrirPainel(p){
+  p.classList.add('aberto');
+  try{ localStorage.setItem('equipe_acai', '1'); }catch(e){} // aparelho da equipe: as próximas visitas dele não entram na contagem
+  removerMinhaVisita();
+  atualizarPedidosHoje(); atualizarMaisPedidos();
+}
+function abrirTranca(){
+  const i = document.getElementById('tranca-email');
+  const t = document.getElementById('tranca');
+  document.getElementById('tranca-erro').textContent = '';
+  i.value = '';
+  t.style.display = 'flex';
+  setTimeout(() => { try{ i.focus(); }catch(e){} }, 60);
+}
+function fecharTranca(){ document.getElementById('tranca').style.display = 'none'; }
+function liberarPainel(){
+  const i = document.getElementById('tranca-email');
+  const v = String(i.value || '').trim().toLowerCase();
+  if(v === EMAIL_PAINEL || v === PIN_PAINEL){
+    try{ localStorage.setItem(CHAVE_PAINEL, '1'); }catch(e){}
+    fecharTranca();
+    abrirPainel(document.getElementById('painel'));
+  } else {
+    document.getElementById('tranca-erro').textContent = 'E-mail incorreto. Tente de novo.';
+    try{ i.select(); }catch(e){}
   }
+}
+function bloquearPainel(){
+  try{ localStorage.removeItem(CHAVE_PAINEL); }catch(e){}
+  document.getElementById('painel').classList.remove('aberto');
+  alert('Painel bloqueado neste aparelho. Na próxima vez vai pedir o e-mail.');
 }
 
 function carregarDisponibilidade(){
