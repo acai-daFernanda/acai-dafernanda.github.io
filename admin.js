@@ -185,6 +185,61 @@ const TEMPOS_PADRAO = { e: '30 a 50 minutos', r: '15 a 20 minutos' };
 const NOMES_TAM = ['200ml', '300ml', '500ml', '700ml', '1 Litro'];
 let ultimoSalvar = 0;
 
+// ===== TRANCA DO PAINEL: e-mail da loja libera uma vez por aparelho =====
+const PIN_PAINEL = '1524';
+const EMAIL_PAINEL = 'admacai@gmail.com';
+const CHAVE_PAINEL = 'painel_liberado';
+
+function painelLiberado(){
+  try{ return localStorage.getItem(CHAVE_PAINEL) === '1'; }catch(e){ return false; }
+}
+
+function abrirTranca(){
+  const i = document.getElementById('tranca-email');
+  const t = document.getElementById('tranca');
+  if(!i || !t) return;
+  document.getElementById('tranca-erro').textContent = '';
+  i.value = '';
+  t.style.display = 'flex';
+  setTimeout(() => { try{ i.focus(); }catch(e){} }, 60);
+}
+
+function fecharTranca(){
+  const t = document.getElementById('tranca');
+  if(t) t.style.display = 'none';
+}
+
+function liberarPainel(){
+  const i = document.getElementById('tranca-email');
+  const v = String(i?.value || '').trim().toLowerCase();
+  if(v === EMAIL_PAINEL || v === PIN_PAINEL){
+    try{ localStorage.setItem(CHAVE_PAINEL, '1'); }catch(e){}
+    fecharTranca();
+    abrirPainelControle();
+  } else {
+    document.getElementById('tranca-erro').textContent = 'E-mail incorreto. Tente de novo.';
+    try{ i?.select(); }catch(e){}
+  }
+}
+
+function bloquearPainel(){
+  try{ localStorage.removeItem(CHAVE_PAINEL); }catch(e){}
+  const p = document.getElementById('painel-controle');
+  if(p) p.classList.remove('aberto');
+  const t = document.createElement('div');
+  t.textContent = '🔒 Painel bloqueado neste aparelho.';
+  t.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:500;background:#2D0C5E;color:#FACC15;font-weight:700;padding:12px 20px;border-radius:999px;box-shadow:0 4px 14px rgba(0,0,0,.4);text-align:center';
+  document.body.appendChild(t); setTimeout(() => t.remove(), 3500);
+}
+
+function abrirPainelControle(){
+  const p = document.getElementById('painel-controle');
+  if(!p) return;
+  p.classList.add('aberto');
+  try{ localStorage.setItem('equipe_acai', '1'); }catch(e){}
+  montarBotoesControle();
+}
+
 function carregarDisponibilidade(){
   try { return JSON.parse(localStorage.getItem('disp_acai') || '{}'); } catch(e){ return {}; }
 }
@@ -366,7 +421,7 @@ function salvarExtras(){
 function alternarPainel(){
   const p = document.getElementById('painel-controle');
   if(!p) return;
-  if(p.style.display === 'block'){ p.style.display = 'none'; return; }
-  p.style.display = 'block';
-  montarBotoesControle();
+  if(p.classList.contains('aberto')){ p.classList.remove('aberto'); return; }
+  if(!painelLiberado()){ abrirTranca(); return; }
+  abrirPainelControle();
 }

@@ -105,13 +105,70 @@
   </div>
 </div>
 
-<!-- PAINEL DE CONTROLE (abre/fecha com a engrenagem) -->
-<div id="painel-controle" style="display:none;padding:10px;background:#FACC15;border-radius:12px;margin-bottom:10px">
+<!-- PAINEL DE CONTROLE (abre/fecha com a engrenagem) - igual ao do index.html -->
+<div id="painel-controle" class="painel-admin">
   <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-    <h3 style="margin:0;font-size:16px">Painel de Controle</h3>
-    <button onclick="alternarPainel()" style="background:none;border:none;font-size:20px;cursor:pointer;color:#2D0C5E">&times;</button>
+    <h3 class="titulo" style="font-size:20px;margin:0">Painel de Controle</h3>
+    <div style="display:flex;align-items:center;gap:10px">
+      <button type="button" onclick="bloquearPainel()" title="Bloquear o painel neste aparelho" style="background:none;border:1px solid #FACC15;color:#FACC15;border-radius:8px;padding:3px 8px;font-size:11px;font-weight:700;cursor:pointer">Bloquear</button>
+      <span onclick="alternarPainel()" style="cursor:pointer;font-size:22px;color:#FACC15">&times;</span>
+    </div>
   </div>
+  <p style="font-size:12px;color:#FACC15;margin:0 0 10px">Clique para marcar como esgotado. Fica salvo automaticamente.</p>
   <div id="botoes-controle"></div>
+</div>
+
+<style>
+  .painel-admin {
+    position: fixed;
+    top: 64px;
+    left: 14px;
+    right: 14px;
+    max-width: 480px;
+    z-index: 99;
+    background: #2D0C5E;
+    border: 2px solid #7B2CBF;
+    border-radius: 16px;
+    padding: 16px;
+    max-height: 82vh;
+    overflow-y: auto;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-8px);
+    transition: all .3s;
+    margin-inline: auto;
+  }
+  .painel-admin.aberto {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0);
+  }
+  .btn-ctrl {
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 12px;
+    font-weight: 700;
+    color: #fff;
+    border: none;
+    cursor: pointer;
+    margin: 3px;
+  }
+  .btn-ctrl.ok { background: #22C55E; }
+  .btn-ctrl.off { background: #EF4444; }
+</style>
+
+<!-- TRANCA DO PAINEL: pede o e-mail da loja só uma vez por aparelho -->
+<div id="tranca" onclick="if(event.target===this)fecharTranca()" style="display:none;position:fixed;inset:0;z-index:400;background:rgba(15,5,40,.85);padding:16px;align-items:center;justify-content:center">
+  <div style="width:100%;max-width:340px;background:#fff;border-radius:16px;padding:18px;box-shadow:0 12px 40px rgba(0,0,0,.5)">
+    <h3 class="titulo" style="margin:0 0 6px;color:#2D0C5E;font-size:20px">Painel da loja</h3>
+    <p style="margin:0 0 10px;font-size:13px;color:#5A189A">Digite o e-mail da loja. Você só precisa fazer isso uma vez neste aparelho.</p>
+    <input id="tranca-email" type="email" inputmode="email" autocomplete="username" placeholder="E-mail da loja" onkeydown="if(event.key==='Enter')liberarPainel();else if(event.key==='Escape')fecharTranca()" style="width:100%;box-sizing:border-box;padding:12px;border:1px solid #C4B5FD;border-radius:10px;font-size:16px;margin:0 0 6px">
+    <p id="tranca-erro" style="color:#DC2626;font-size:13px;margin:0 0 8px;min-height:18px"></p>
+    <div style="display:flex;gap:8px">
+      <button type="button" onclick="fecharTranca()" style="flex:1;background:#E5DAF7;color:#2D0C5E;border:none;border-radius:999px;padding:12px;font-weight:700;font-size:15px;cursor:pointer">Cancelar</button>
+      <button type="button" onclick="liberarPainel()" style="flex:1;background:#7B2CBF;color:#fff;border:none;border-radius:999px;padding:12px;font-weight:700;font-size:15px;cursor:pointer">Entrar</button>
+    </div>
+  </div>
 </div>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js" defer></script>
