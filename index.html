@@ -1333,21 +1333,34 @@ window.addEventListener('storage', e => { if(e.key === 'disp_acai'){ aplicarDisp
 // O "tópico" funciona como uma senha: quem souber o nome recebe/postar. Não divulgue.
 const NTFY_TOPIC = 'acai-da-fernanda-x7k2m9q4';
 function alertarLoja(numero, nome, total, entrega){
+  const texto = JSON.stringify({
+    topic: NTFY_TOPIC,
+    title: '🔔 Novo pedido #' + numero + ' — ' + reais(total),
+    message: (nome || 'Cliente') + ' • ' + (entrega ? '🛵 Entrega' : '🏪 Retirada'),
+    priority: 5,
+    tags: ['bell'],
+    click: 'https://acai-dafernanda.github.io/admin.html',
+    icon: 'https://acai-dafernanda.github.io/icon-192.png'
+  });
+  // registra no Firebase o que aconteceu (serve para eu diagnosticar se algum alerta falhar)
+  const marcar = (ok, erro) => {
+    try{
+      fetch(FIREBASE_URL + '/disp_acai/alerta_status.json', {
+        method: 'PUT', keepalive: true,
+        body: JSON.stringify({ ts: Date.now(), numero: String(numero), ok, erro: erro || '' })
+      }).catch(() => {});
+    }catch(e){}
+  };
   try{
-    fetch('https://ntfy.sh/', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        topic: NTFY_TOPIC,
-        title: '🔔 Novo pedido #' + numero + ' — ' + reais(total),
-        message: (nome || 'Cliente') + ' • ' + (entrega ? '🛵 Entrega' : '🏪 Retirada'),
-        priority: 5,
-        tags: ['bell'],
-        click: 'https://acai-dafernanda.github.io/admin.html',
-        icon: 'https://acai-dafernanda.github.io/icon-192.png'
-      })
-    }).catch(() => {});
-  }catch(e){}
+    fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: texto, keepalive: true })
+      .then(r => marcar(r.ok, r.ok ? '' : 'HTTP ' + r.status))
+      .catch(e => {
+        // plano B: beacon (funciona mesmo se a aba estiver fechando)
+        let enviou = false;
+        try{ enviou = !!(navigator.sendBeacon && navigator.sendBeacon('https://ntfy.sh/', new Blob([texto], { type: 'application/json' }))); }catch(e2){}
+        marcar(enviou, enviou ? 'beacon' : 'falhou: ' + e);
+      });
+  }catch(e){ marcar(false, 'sync: ' + e); }
 }
 </script>
 </body>
