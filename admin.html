@@ -2,12 +2,18 @@
 <html lang="pt-BR">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="color-scheme" content="only light">
 <meta name="theme-color" content="#2D0C5E">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Pedidos Açaí">
 <link rel="manifest" href="manifest-admin.json">
 <link rel="apple-touch-icon" href="icon-192.png">
+<link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>Pedidos | Açaí da Fernanda</title>
 <style>
   * { box-sizing: border-box; }
@@ -41,7 +47,9 @@
 </head>
 <body>
 
-<div id="login">
+<div id="carregando" style="text-align:center;margin-top:15vh;font-weight:700">Abrindo painel…</div>
+
+<div id="login" style="display:none">
   <h1>Pedidos — Açaí da Fernanda</h1>
   <p>Entre com o e-mail e a senha da loja</p>
   <input id="email" type="email" placeholder="E-mail" autocomplete="username">
@@ -139,21 +147,29 @@ function testarAlerta(){
 
 // ===== INSTALAR O PAINEL COMO APP =====
 let promptInstalar = null;
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; const b = $('btn-instalar'); if(b) b.style.display = 'inline-block'; });
-window.addEventListener('appinstalled', () => { const b = $('btn-instalar'); if(b) b.style.display = 'none'; });
-if(/iphone|ipad|ipod/i.test(navigator.userAgent)){ const b = $('btn-instalar'); if(b) b.style.display = 'inline-block'; }
+const appInstalado = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function atualizarBotaoInstalar(){
+  const b = $('btn-instalar'); if(!b) return;
+  b.style.display = appInstalado() ? 'none' : 'inline-block';
+}
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; atualizarBotaoInstalar(); });
+window.addEventListener('appinstalled', () => { promptInstalar = null; atualizarBotaoInstalar(); });
+atualizarBotaoInstalar();
 async function instalarApp(){
   if(promptInstalar){
     promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null;
-    const b = $('btn-instalar'); if(b) b.style.display = 'none';
+    atualizarBotaoInstalar();
   } else if(/iphone|ipad|ipod/i.test(navigator.userAgent)){
     alert('No iPhone: toque em Compartilhar (quadrado com a seta) e depois em "Adicionar à Tela de Início".');
+  } else if(/android/i.test(navigator.userAgent)){
+    alert('No Android: toque nos 3 pontinhos (⋮) do navegador e escolha "Instalar app" ou "Adicionar à tela inicial".');
   } else {
     alert('No navegador: abra o menu (⋮) e escolha "Instalar app" ou "Adicionar à tela inicial".');
   }
 }
 
 auth.onAuthStateChanged(u => {
+  const car = $('carregando'); if(car) car.style.display = 'none';
   $('login').style.display = u ? 'none' : 'block';
   $('app').style.display = u ? 'block' : 'none';
   if(!u) return;
