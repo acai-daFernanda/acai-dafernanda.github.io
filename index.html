@@ -1186,6 +1186,7 @@ async function enviarPedido(){
   try{
     const r = await fetch(FIREBASE_URL + '/pedidos.json', { method: 'POST', body: JSON.stringify({ numero, nome: nomeCliente, tel: val('tel-cliente'), ts: Date.now(), dia: diaBR(), hora, entrega: d.entrega, endereco: d.end, pagamento: formaPagamento, total, texto: texto.replace(/\*/g, ''), status: 'novo' }) });
     enviado = r.ok;
+    if(enviado) alertarLoja(numero, nomeCliente, total, d.entrega);
   }catch(e){}
   try{ localStorage.setItem('ultimo_pedido_acai', JSON.stringify(copos)); }catch(e){} // guarda para o botão "Repetir meu último pedido"
   mostrarBtnRepetir();
@@ -1327,6 +1328,27 @@ sincronizarRemoto(); setInterval(sincronizarRemoto, 5000);
 document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') sincronizarRemoto(); }); // ao voltar para a aba, atualiza na hora
 // outras abas do mesmo navegador atualizam na hora
 window.addEventListener('storage', e => { if(e.key === 'disp_acai'){ aplicarDisponibilidade(); montarBotoesControle(); } });
+
+// ===== ALERTA DE PEDIDO NO CELULAR DA LOJA (ntfy.sh — grátis, chega com o celular bloqueado) =====
+// O "tópico" funciona como uma senha: quem souber o nome recebe/postar. Não divulgue.
+const NTFY_TOPIC = 'acai-da-fernanda-x7k2m9q4';
+function alertarLoja(numero, nome, total, entrega){
+  try{
+    fetch('https://ntfy.sh/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: NTFY_TOPIC,
+        title: '🔔 Novo pedido #' + numero + ' — ' + reais(total),
+        message: (nome || 'Cliente') + ' • ' + (entrega ? '🛵 Entrega' : '🏪 Retirada'),
+        priority: 5,
+        tags: ['bell'],
+        click: 'https://acai-dafernanda.github.io/admin.html',
+        icon: 'https://acai-dafernanda.github.io/icon-192.png'
+      })
+    }).catch(() => {});
+  }catch(e){}
+}
 </script>
 </body>
 </html>

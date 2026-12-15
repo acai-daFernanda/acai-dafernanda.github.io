@@ -51,7 +51,7 @@
 </div>
 
 <div id="app" style="display:none">
-  <div class="topo"><h1>Pedidos</h1><button onclick="auth.signOut()">Sair</button></div>
+  <div class="topo"><h1>Pedidos</h1><div style="display:flex;gap:6px;align-items:center"><button id="btn-testar" onclick="testarAlerta()" title="Enviar um alerta de teste para o celular">Testar</button><button id="btn-instalar" style="display:none" onclick="instalarApp()">📲 Instalar</button><button onclick="auth.signOut()">Sair</button></div></div>
   <div class="abas">
     <button id="t-pend" class="on" onclick="aba('pend')">Aguardando (0)</button>
     <button id="t-fin" onclick="aba('fin')">Finalizados</button>
@@ -110,6 +110,47 @@ document.addEventListener('click', () => { try{ ac = ac || new (window.AudioCont
 function entrar(){
   $('erro').textContent = '';
   auth.signInWithEmailAndPassword($('email').value.trim(), $('senha').value).catch(() => { $('erro').textContent = 'E-mail ou senha incorretos.'; });
+}
+
+// ===== ALERTA NO CELULAR (ntfy.sh — grátis, chega com o celular bloqueado) =====
+// O "tópico" funciona como uma senha: quem souber o nome recebe/postar. Não divulgue.
+const NTFY_TOPIC = 'acai-da-fernanda-x7k2m9q4';
+function enviarAlerta(titulo, mensagem){
+  try{
+    fetch('https://ntfy.sh/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        topic: NTFY_TOPIC,
+        title: titulo,
+        message: mensagem,
+        priority: 4,
+        tags: ['bell'],
+        click: location.origin + '/admin.html',
+        icon: location.origin + '/icon-192.png'
+      })
+    }).catch(() => {});
+  }catch(e){}
+}
+function testarAlerta(){
+  enviarAlerta('🔔 Teste — Açaí da Fernanda', 'Se você recebeu isso, os alertas de pedido estão funcionando!');
+  alert('Alerta de teste enviado! Veja no celular.');
+}
+
+// ===== INSTALAR O PAINEL COMO APP =====
+let promptInstalar = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalar = e; const b = $('btn-instalar'); if(b) b.style.display = 'inline-block'; });
+window.addEventListener('appinstalled', () => { const b = $('btn-instalar'); if(b) b.style.display = 'none'; });
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){ const b = $('btn-instalar'); if(b) b.style.display = 'inline-block'; }
+async function instalarApp(){
+  if(promptInstalar){
+    promptInstalar.prompt(); await promptInstalar.userChoice; promptInstalar = null;
+    const b = $('btn-instalar'); if(b) b.style.display = 'none';
+  } else if(/iphone|ipad|ipod/i.test(navigator.userAgent)){
+    alert('No iPhone: toque em Compartilhar (quadrado com a seta) e depois em "Adicionar à Tela de Início".');
+  } else {
+    alert('No navegador: abra o menu (⋮) e escolha "Instalar app" ou "Adicionar à tela inicial".');
+  }
 }
 
 auth.onAuthStateChanged(u => {
