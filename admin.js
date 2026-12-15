@@ -354,7 +354,7 @@ async function atualizarMaisPedidos(){
     el.innerHTML = '<p style="font-weight:700;color:#FACC15;margin:0 0 4px;font-size:13px">Mais pedidos (últimos 7 dias)</p>' +
       ['Sabores', 'Tamanhos', 'Frutas', 'Acompanhamentos', 'Coberturas'].map(cat => {
         const top = Object.entries(soma[cat] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        return '<p style="font-size:12px;margin:2px 0"><strong>' + cat + ':</strong> ' + (top.length ? top.map(([nm, q]) => nm + ' (' + q + ')').join(', ') : '—') + '</p>';
+        return '<p style="font-size:12px;margin:2px 0;color:#FACC15"><strong>' + cat + ':</strong> ' + (top.length ? top.map(([nm, q]) => nm + ' (' + q + ')').join(', ') : '—') + '</p>';
       }).join('');
   }catch(e){}
 }
@@ -369,10 +369,10 @@ function montarBotoesControle(){
     {titulo:'Coberturas', itens:[['cobert','Cobertura de Chocolate'],['cobert','Cobertura de Morango'],['cobert','Cobertura de Leite Condensado']]}
   ];
   const fechadaAgora = lojaFechada();
-  let html = `<button class="btn-ctrl ${fechadaAgora?'off':'ok'}" style="width:100%;padding:14px;font-size:16px;margin:4px 0 4px" onclick="alternarLoja()">${fechadaAgora?'🔓 ABRIR LOJA agora':'🔒 FECHAR LOJA agora'}</button><p style="font-size:12px;margin:0 0 6px">Horário automático: abre às ${HORA_ABRE}h e fecha às ${HORA_FECHA}h. Agora: ${foraDoHorario()?'fora do horário':'dentro do horário'}. Loja ${fechadaAgora?'FECHADA':'ABERTA'}${textoAjusteManual()}.</p>`;
+  let html = `<button class="btn-ctrl ${fechadaAgora?'off':'ok'}" style="width:100%;padding:14px;font-size:16px;margin:4px 0 4px" onclick="alternarLoja()">${fechadaAgora?'🔓 ABRIR LOJA agora':'🔒 FECHAR LOJA agora'}</button><p style="font-size:12px;margin:0 0 6px;color:#FACC15">Horário automático: abre às ${HORA_ABRE}h e fecha às ${HORA_FECHA}h. Agora: ${foraDoHorario()?'fora do horário':'dentro do horário'}. Loja ${fechadaAgora?'FECHADA':'ABERTA'}${textoAjusteManual()}.</p>`;
   html += `<button class="btn-ctrl ${retiradaSo()?'off':'ok'}" style="width:100%;padding:14px;font-size:16px;margin:2px 0 6px" onclick="alternarSoRetirada()">${retiradaSo()?'🛵 ATIVAR ENTREGA de novo (hoje só retirada)':'🏪 SÓ RETIRADA hoje'}</button>`;
   grupos.forEach(g => {
-    html += `<p style="font-weight:700;color:#2D0C5E;margin:10px 0 4px;font-size:13px">${g.titulo}</p><div style="display:flex;flex-wrap:wrap">`;
+    html += `<p style="font-weight:700;color:#FACC15;margin:10px 0 4px;font-size:13px">${g.titulo}</p><div style="display:flex;flex-wrap:wrap">`;
     g.itens.forEach(([tipo,nome]) => {
       const off = estaIndisponivel(tipo, nome);
       html += `<button class="btn-ctrl ${off?'off':'ok'}" onclick="alternarDisponibilidade('${tipo}','${nome}')">${off?'🚫':'✅'} ${nome.replace('Cobertura de ','')}</button>`;
@@ -382,16 +382,16 @@ function montarBotoesControle(){
   const pr = (k, titulo, grade) => {
     const d = carregarDisponibilidade();
     const arr = d.precos && d.precos[k];
-    let h = `<p style="font-size:12px;margin:8px 0 4px">${titulo}</p><div style="display:flex;flex-wrap:wrap;gap:6px">`;
+    let h = `<p style="font-size:12px;margin:8px 0 4px;color:#FACC15">${titulo}</p><div style="display:flex;flex-wrap:wrap;gap:6px">`;
     NOMES_TAM.forEach((nm, i) => { h += `<label style="font-size:11px">${nm}<br><input id="pr-${k}${i}" type="number" step="0.5" min="0" value="${arr && arr[i] != null ? arr[i] : ''}" style="width:68px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label>`; });
     return h + '</div>';
   };
-  html += `<p style="font-weight:700;color:#2D0C5E;margin:14px 0 0;font-size:13px">Preços (R$)</p>` + pr('t', 'Tradicional', 'grade-tradicional') + pr('n', 'Com Nutella', 'grade-nutella') + `<button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarPrecos()">💾 Salvar preços</button>`;
+  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 0;font-size:13px">Preços (R$)</p>` + pr('t', 'Tradicional', 'grade-tradicional') + pr('n', 'Com Nutella', 'grade-nutella') + `<button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarPrecos()">💾 Salvar preços</button>`;
   const tpo = temposAtuais();
-  html += `<p style="font-weight:700;color:#2D0C5E;margin:14px 0 4px;font-size:13px">Tempo estimado</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Entrega<br><input id="tp-e" value="${tpo.e}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Retirada<br><input id="tp-r" value="${tpo.r}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarTempos()">💾 Salvar tempos</button>`;
+  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Tempo estimado</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Entrega<br><input id="tp-e" value="${tpo.e}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Retirada<br><input id="tp-r" value="${tpo.r}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarTempos()">💾 Salvar tempos</button>`;
   const pex = precoExtra();
-  html += `<p style="font-weight:700;color:#2D0C5E;margin:14px 0 4px;font-size:13px">Preço de cada extra (R$)</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Fruta extra<br><input id="ex-f" type="number" step="0.5" min="0" value="${pex.f}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Acomp. extra<br><input id="ex-a" type="number" step="0.5" min="0" value="${pex.a}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarExtras()">💾 Salvar extras</button>`;
-  html = `<p id="pedidos-hoje" style="font-weight:700;color:#2D0C5E;background:#FACC15;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:15px">Pedidos de hoje: ...</p>` + `<button class="btn-ctrl off" style="width:100%;padding:10px;margin:0 0 8px;font-size:13px" onclick="zerarVisitas()">🔄 Zerar visitas de hoje</button><div id="mais-pedidos" style="margin:0 0 10px;padding:8px 10px;border:1px solid #7B2CBF;border-radius:10px;font-size:12px">Carregando mais pedidos...</div>` + html;
+  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Preço de cada extra (R$)</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Fruta extra<br><input id="ex-f" type="number" step="0.5" min="0" value="${pex.f}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Acomp. extra<br><input id="ex-a" type="number" step="0.5" min="0" value="${pex.a}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarExtras()">💾 Salvar extras</button>`;
+  html = `<p id="pedidos-hoje" style="font-weight:700;color:#2D0C5E;background:#FACC15;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:15px">Pedidos de hoje: ...</p>` + `<button class="btn-ctrl off" style="width:100%;padding:10px;margin:0 0 8px;font-size:13px" onclick="zerarVisitas()">🔄 Zerar visitas de hoje</button><div id="mais-pedidos" style="margin:0 0 10px;padding:8px 10px;border:1px solid #7B2CBF;border-radius:10px;font-size:12px;color:#FACC15">Carregando mais pedidos...</div>` + html;
   container.innerHTML = html;
   atualizarPedidosHoje(); atualizarMaisPedidos();
 }
