@@ -357,7 +357,7 @@
       <h2 class="titulo" style="font-size:20px;margin:0;color:#2D0C5E">🧾 Meus pedidos</h2>
       <button type="button" aria-label="Fechar" onclick="fecharHistorico()" style="background:none;border:none;font-size:28px;line-height:1;color:#2D0C5E;cursor:pointer">&times;</button>
     </div>
-    <p style="font-size:12px;color:#5A189A;margin:0 0 12px">Salvos neste aparelho. Toque em “Pedir de novo” para repetir.</p>
+    <p style="font-size:12px;color:#5A189A;margin:0 0 12px">Salvos neste aparelho. Toque em “Pedir de novo” para repetir. Pedidos iguais ficam em um só registro.</p>
     <div id="historico-lista"></div>
   </div>
 </div>
@@ -912,11 +912,46 @@ function repetirUltimo(){
 // ===== MEUS PEDIDOS: histórico salvo no aparelho do cliente =====
 const HIST_KEY = 'meus_pedidos_acai';
 function lerHistorico(){ try{ const h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(h) ? h : []; }catch(e){ return []; } }
+// assinatura do pedido: tudo o que é o pedido em si (entrega/retirada NÃO entra na conta)
+function assinaturaCopos(copos){
+  try{
+    return JSON.stringify((copos || []).map(c => [
+      String(c.tam || ''),
+      (c.sabores || []).slice().sort(),
+      (c.frutas || []).slice().sort(),
+      (c.acomp || []).slice().sort(),
+      (c.cobert || []).slice().sort(),
+      c.adicional ? 1 : 0,
+      Number(c.nF || 0), Number(c.nA || 0), Number(c.extra || 0)
+    ]));
+  }catch(e){ return ''; }
+}
 function salvarNoHistorico(p){
-  try{ const h = lerHistorico(); h.unshift(p); localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 20))); }catch(e){}
+  try{
+    const h = lerHistorico();
+    if(p && (p.copos || []).length){
+      const sig = assinaturaCopos(p.copos);
+      // se já existe um pedido exatamente igual, não duplica: apaga o antigo e deixa só o novo
+      for(let i = h.length - 1; i >= 0; i--){ if(assinaturaCopos(h[i].copos) === sig) h.splice(i, 1); }
+    }
+    h.unshift(p);
+    localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 20)));
+  }catch(e){}
   mostrarBtnHistorico();
 }
 function mostrarBtnHistorico(){ const b = document.getElementById('btn-historico'); if(b) b.style.display = lerHistorico().length ? 'block' : 'none'; }
+// limpa duplicados que já tenham ficado salvos antes (mantém o mais recente de cada pedido igual)
+function limparHistoricoDuplicado(){
+  try{
+    const h = lerHistorico(), vistos = new Set(), out = [];
+    for(const p of h){
+      const s = (p.copos || []).length ? assinaturaCopos(p.copos) : 'sem-itens-' + p.numero;
+      if(vistos.has(s)) continue;
+      vistos.add(s); out.push(p);
+    }
+    if(out.length !== h.length) localStorage.setItem(HIST_KEY, JSON.stringify(out));
+  }catch(e){}
+}
 function abrirHistorico(){
   const lista = lerHistorico();
   const quando = ts => { try{ return new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }catch(e){ return ''; } };
@@ -1355,6 +1390,7 @@ window.addEventListener('pageshow', e => { if(e.persisted) voltouAoSite(); });
 carregarCliente();
 adicionarSelos();
 mostrarBtnRepetir();
+limparHistoricoDuplicado();
 mostrarBtnHistorico();
 contarVisita();
 aplicarDisponibilidade();
