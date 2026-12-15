@@ -168,6 +168,12 @@ async function instalarApp(){
   }
 }
 
+// rede lenta/offline: não deixa a tela "Abrindo painel" presa para sempre
+setTimeout(() => {
+  const car = $('carregando');
+  if(car && car.style.display !== 'none'){ car.style.display = 'none'; if(!auth.currentUser) $('login').style.display = 'block'; }
+}, 8000);
+
 auth.onAuthStateChanged(u => {
   const car = $('carregando'); if(car) car.style.display = 'none';
   $('login').style.display = u ? 'none' : 'block';
