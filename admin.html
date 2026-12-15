@@ -50,7 +50,7 @@
 </div>
 
 <div id="app" style="display:none">
-  <div class="topo"><h1>Pedidos</h1><button onclick="auth.signOut()">Sair</button></div>
+  <div class="topo"><h1>Pedidos</h1><div><button id="btn-notif" style="display:none;background:#22C55E;color:#052E16">🔔 Ativar</button> <button onclick="auth.signOut()">Sair</button></div></div>
   <div class="abas">
     <button id="t-pend" class="on" onclick="aba('pend')">Aguardando (0)</button>
     <button id="t-fin" onclick="aba('fin')">Finalizados</button>
@@ -69,7 +69,8 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
-<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js"></script>
+<script src="https://cdn.onesignal.com/sdks/web/v16/OneSignalSDK.page.js" defer></script>
+<script>window.OneSignalDeferred = window.OneSignalDeferred || [];</script>
 <script>
 firebase.initializeApp({
   apiKey: 'AIzaSyDDnDQ9i50ikw2FKnapgCT18-NPrhtds6U',
@@ -90,34 +91,6 @@ const fmt = p => esc(p.texto).split('\n').filter(l => !l.includes('Tempo estimad
 
 let pend = {}, fin = {}, aberto = {}, refDia = null, primeira = true;
 
-// Envia notificação push para todos os tokens cadastrados (funciona com PWA fechado)
-async function enviarPush(body, title){
-  try{
-    const snap = await db.ref('tokens').once('value');
-    const tokens = snap.val() || {};
-    const lista = Object.keys(tokens);
-    if(!lista.length) return;
-    // TODO: coloque aqui a Server Key do Firebase Console (Cloud Messaging)
-    const serverKey = 'SUA_SERVER_KEY_AQUI';
-    const payload = JSON.stringify({
-      registration_ids: lista,
-      notification: { title: title || 'Açaí da Fernanda', body: body, icon: 'icon-192.png' },
-      data: { url: '/' },
-      priority: 'high'
-    });
-    for(const t of lista){
-      fetch('https://fcm.googleapis.com/fcm/send', {
-        method: 'POST',
-        headers: {
-          'Authorization': 'key=' + serverKey,
-          'Content-Type': 'application/json'
-        },
-        body: payload
-      }).catch(()=>{});
-    }
-  }catch(e){ console.log('Push:', e); }
-}
-
 let ac;
 function sino(){
   try{
@@ -134,7 +107,7 @@ function avisar(){
   sino();
   try{ if(Notification.permission === 'granted') navigator.serviceWorker.ready.then(r => r.showNotification('Pedido pendente', { body: 'Tem pedido novo aguardando', tag: 'pedido', renotify: true, vibrate: [200, 100, 200] })); }catch(e){}
 }
-document.addEventListener('click', () => { try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); if(Notification.permission === 'default') Notification.requestPermission(); }catch(e){} }, { once: true }); // primeiro toque: libera o som e pede permissão das notificações
+document.addEventListener('click', () => { try{ ac = ac || new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); }catch(e){} }, { once: true }); // primeiro toque: libera o som
 
 function entrar(){
   $('erro').textContent = '';
@@ -148,7 +121,7 @@ auth.onAuthStateChanged(u => {
   $('dia').value = hoje();
   db.ref('pedidos').orderByChild('status').equalTo('novo').on('value', snap => {
     const novos = snap.val() || {};
-    if(!primeira && Object.keys(novos).some(id => !pend[id])){ avisar(); enviarPush('Tem pedido novo aguardando', 'Açaí da Fernanda'); }
+    if(!primeira && Object.keys(novos).some(id => !pend[id])){ avisar(); }
     primeira = false; pend = novos; desenhar();
   });
   ouvirDia();
@@ -217,6 +190,30 @@ function desenhar(){
   $('soma').textContent = ifn.length + ' pedido(s) • Total: ' + reais(ifn.reduce((t, id) => t + Number(fin[id].total || 0), 0));
   $('l-fin').innerHTML = ifn.length ? ifn.map(id => item(id, fin[id], '', true)).join('') : '<p class="vazio">Nenhum pedido finalizado neste dia</p>';
 }
+
+// ===== NOTIFICAÇÕES PWA (OneSignal — chega com o site fechado) =====
+OneSignalDeferred.push(async function(OneSignal){
+  try{
+    await OneSignal.init({
+      appId: 'e2a046fb-0766-4be6-b731-73d86e6ae7b8',
+      serviceWorkerPath: '/push/onesignal/OneSignalSDKWorker.js',
+      serviceWorkerParam: { scope: '/push/onesignal/' }
+    });
+    const btn = $('btn-notif');
+    const mostrar = () => { btn.style.display = OneSignal.Notifications.permission ? 'none' : 'inline-block'; };
+    mostrar();
+    OneSignal.Notifications.addEventListener('permissionChange', mostrar);
+    btn.onclick = async () => {
+      if(/iphone|ipad|ipod/i.test(navigator.userAgent) && !matchMedia('(display-mode: standalone)').matches && !navigator.standalone){
+        alert('No iPhone: adicione esta página à Tela de Início (Compartilhar → Adicionar à Tela de Início), abra por lá e toque em Ativar.');
+        return;
+      }
+      await OneSignal.Notifications.requestPermission();
+      OneSignal.User.PushSubscription.optIn().catch(() => {});
+      mostrar();
+    };
+  }catch(e){ console.log('Notificações:', e); }
+});
 </script>
 </body>
 </html>
