@@ -77,7 +77,13 @@
 })();
 </script>
 
-<div id="carregando" style="text-align:center;margin-top:15vh;font-weight:700">Abrindo painel…</div>
+<!-- Loading nativo (aparece antes do JS rodar) -->
+<div id="carregando" style="min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#2D0C5E;color:#FACC15;font-family:system-ui,sans-serif;text-align:center;padding:24px">
+  <div style="font-size:22px;font-weight:700;margin-bottom:10px">Açaí da Fernanda</div>
+  <div style="color:#E9D5FF;margin-bottom:18px">Carregando painel...</div>
+  <div style="width:32px;height:32px;border:3px solid #7B2CBF;border-top-color:#FACC15;border-radius:50%;animation:gira 1s linear infinite"></div>
+  <style>@keyframes gira{to{transform:rotate(360deg)}}</style>
+</div>
 
 <div id="login" style="display:none">
   <h1>Pedidos — Açaí da Fernanda</h1>

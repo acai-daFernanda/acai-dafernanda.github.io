@@ -65,10 +65,17 @@ function testarAlerta(){
 }
 
 // rede lenta/offline: não deixa a tela "Abrindo painel" presa para sempre
-setTimeout(() => {
+// espera o Firebase Auth inicializar antes de decidir o que mostrar
+function esconderCarregando(){
   const car = $('carregando');
-  if(car && car.style.display !== 'none'){ car.style.display = 'none'; if(!auth.currentUser) $('login').style.display = 'block'; }
-}, 8000);
+  if(car && car.style.display !== 'none'){
+    car.style.display = 'none';
+    if(!auth.currentUser) $('login').style.display = 'block';
+  }
+}
+// Timeout de segurança (15s) - só esconde se o auth ainda não resolveu
+setTimeout(esconderCarregando, 15000);
+// Listener do auth já chama esconderCarregando implicitamente via onAuthStateChanged
 
 // ===== TELA SEMPRE LIGADA (o celular não apaga e não perde pedido) =====
 let wakeLock = null;
