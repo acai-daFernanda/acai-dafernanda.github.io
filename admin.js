@@ -70,11 +70,42 @@ setTimeout(() => {
   if(car && car.style.display !== 'none'){ car.style.display = 'none'; if(!auth.currentUser) $('login').style.display = 'block'; }
 }, 8000);
 
+// ===== TELA SEMPRE LIGADA (o celular não apaga e não perde pedido) =====
+let wakeLock = null;
+const TELA_KEY = 'tela_ligada_acai';
+const telaDesejada = () => localStorage.getItem(TELA_KEY) !== 'off';
+function atualizarBotaoTela(){
+  const b = $('btn-tela'); if(!b) return;
+  if(!('wakeLock' in navigator)){ b.style.display = 'none'; return; }
+  b.textContent = telaDesejada() ? '🔆 Tela ligada' : '🔅 Tela normal';
+  b.title = telaDesejada() ? 'A tela não apaga enquanto o painel está aberto. Toque para desligar.' : 'A tela pode apagar. Toque para manter ligada.';
+}
+async function ligarTela(){
+  if(!telaDesejada() || !('wakeLock' in navigator) || document.visibilityState !== 'visible') return;
+  if(wakeLock) return;
+  try{
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; atualizarBotaoTela(); });
+  }catch(e){ wakeLock = null; }
+  atualizarBotaoTela();
+}
+async function desligarTela(){
+  try{ if(wakeLock) await wakeLock.release(); }catch(e){}
+  wakeLock = null; atualizarBotaoTela();
+}
+function alternarTela(){
+  try{ localStorage.setItem(TELA_KEY, telaDesejada() ? 'off' : 'on'); }catch(e){}
+  if(telaDesejada()) ligarTela(); else desligarTela();
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') ligarTela(); });
+atualizarBotaoTela();
+
 auth.onAuthStateChanged(u => {
   const car = $('carregando'); if(car) car.style.display = 'none';
   $('login').style.display = u ? 'none' : 'block';
   $('app').style.display = u ? 'block' : 'none';
   if(!u) return;
+  ligarTela();
   $('dia').value = hoje();
   db.ref('pedidos').orderByChild('status').equalTo('novo').on('value', snap => {
     const novos = snap.val() || {};

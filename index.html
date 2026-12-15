@@ -124,7 +124,10 @@
 
   <div class="card">
     <h2 class="titulo" style="font-size:22px;margin:0 0 14px">Etapa 1 de 3 — Monte seu copo</h2>
-    <button id="btn-repetir" type="button" class="btn-add" style="display:none;margin:0 0 6px" onclick="repetirUltimo()">🔁 Repetir meu último pedido</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:0 0 6px">
+      <button id="btn-repetir" type="button" class="btn-add" style="display:none;margin:0" onclick="repetirUltimo()">🔁 Repetir meu último pedido</button>
+      <button id="btn-historico" type="button" class="btn-add" style="display:none;margin:0" onclick="abrirHistorico()">🧾 Meus pedidos</button>
+    </div>
     <div class="sub">
     <h3 class="titulo sub-titulo">Escolha o Sabor (pode escolher mais de um)</h3>
     <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px" id="lista-sabores">
@@ -338,9 +341,26 @@
   <p style="text-align:center;color:#FACC15;font-size:13px;margin-top:16px">(11) 97990-8372 • @acai_dafernanda • Entrega em domicílio</p>
 <p id="link-google" style="display:none;text-align:center;margin:10px 0 24px"><a id="a-google" target="_blank" rel="noopener" style="color:#2D0C5E;font-weight:700">⭐ Gostou? Avalie a gente no Google</a></p>
 </main>
-<footer class="rodape"><strong>Açaí da Fernanda</strong><br>🕐 Todos os dias, das 13h às 22h • 📍 Itaquaquecetuba - SP<br>🛵 Entrega em domicílio ou 🏪 retirada<br>📸 <a href="https://www.instagram.com/acai_dafernanda" target="_blank" rel="noopener">@acai_dafernanda</a> • 💬 <a href="https://wa.me/5511979908372" target="_blank" rel="noopener">(11) 97990-8372</a><br><span style="font-size:12px;opacity:.75">O pedido é confirmado pelo WhatsApp</span></footer>
+<footer class="rodape"><strong>Açaí da Fernanda</strong><br>🕐 Todos os dias, das 13h às 22h • 📍 Itaquaquecetuba - SP<br>🛵 Entrega em domicílio ou 🏪 retirada<br>📸 <a href="https://www.instagram.com/acai_dafernanda" target="_blank" rel="noopener">@acai_dafernanda</a> • 💬 <a href="https://wa.me/5511979908372" target="_blank" rel="noopener">(11) 97990-8372</a><br><span style="font-size:12px;opacity:.75">O pedido é confirmado pelo WhatsApp</span>
+<details style="max-width:520px;margin:10px auto 0;font-size:12px;text-align:left">
+  <summary style="cursor:pointer;font-weight:700;text-align:center">Privacidade — o que fazemos com seus dados</summary>
+  <p style="margin:6px 0 0;line-height:1.5">Usamos seu <strong>nome, telefone e endereço</strong> somente para preparar e entregar o pedido. Não vendemos e não compartilhamos seus dados com ninguém. O histórico de pedidos fica salvo apenas no seu aparelho. Para apagar suas informações, fale com a gente no WhatsApp (11) 97990-8372.</p>
+</details>
+</footer>
 
 <div id="barra-total"><span>Total: <span id="total-barra" class="preco">R$ 0,00</span></span><button type="button" onclick="document.getElementById('resumo').scrollIntoView({behavior:'smooth',block:'center'})">Ver pedido ↓</button></div>
+
+<!-- MEUS PEDIDOS: histórico salvo só neste aparelho -->
+<div id="historico" style="display:none;position:fixed;inset:0;z-index:300;background:rgba(15,5,40,.78);padding:16px;overflow-y:auto">
+  <div style="max-width:520px;margin:24px auto;background:#fff;border-radius:16px;padding:16px;box-shadow:0 10px 40px rgba(0,0,0,.45)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px">
+      <h2 class="titulo" style="font-size:20px;margin:0;color:#2D0C5E">🧾 Meus pedidos</h2>
+      <button type="button" aria-label="Fechar" onclick="fecharHistorico()" style="background:none;border:none;font-size:28px;line-height:1;color:#2D0C5E;cursor:pointer">&times;</button>
+    </div>
+    <p style="font-size:12px;color:#5A189A;margin:0 0 12px">Salvos neste aparelho. Toque em “Pedir de novo” para repetir.</p>
+    <div id="historico-lista"></div>
+  </div>
+</div>
 <script>
 // ===== ESTADO =====
 let precoBase = 0, limiteFrutas = 0, limiteAcomp = 0;
@@ -868,9 +888,8 @@ function copoSaneado(c){
 
 // ===== REPETIR ÚLTIMO PEDIDO =====
 function mostrarBtnRepetir(){ try{ if(JSON.parse(localStorage.getItem('ultimo_pedido_acai') || '[]').length) document.getElementById('btn-repetir').style.display = 'block'; }catch(e){} }
-function repetirUltimo(){
-  let lista = []; try{ lista = JSON.parse(localStorage.getItem('ultimo_pedido_acai') || '[]'); }catch(e){}
-  if(!lista.length) return;
+function aplicarCoposNaTela(lista){
+  if(!lista || !lista.length) return;
   if((carrinho.length || copoAtual()) && !confirm('Isso substitui o pedido que você está montando. Continuar?')) return;
   rascunhoBloqueado = false;
   const c = lista[lista.length - 1]; carrinho = lista.slice(0, -1).map(copoSaneado).filter(Boolean);
@@ -884,6 +903,37 @@ function repetirUltimo(){
   const ad = document.getElementById('adicional-leite'); const leite = document.querySelector('.chk-cobert[value*="Leite"]'); ad.checked = !!c.adicional && !!leite && leite.checked; ad.closest('.opcao').classList.toggle('selecionado', ad.checked);
   atualizarResumo();
   window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function repetirUltimo(){
+  let lista = []; try{ lista = JSON.parse(localStorage.getItem('ultimo_pedido_acai') || '[]'); }catch(e){}
+  aplicarCoposNaTela(lista);
+}
+
+// ===== MEUS PEDIDOS: histórico salvo no aparelho do cliente =====
+const HIST_KEY = 'meus_pedidos_acai';
+function lerHistorico(){ try{ const h = JSON.parse(localStorage.getItem(HIST_KEY) || '[]'); return Array.isArray(h) ? h : []; }catch(e){ return []; } }
+function salvarNoHistorico(p){
+  try{ const h = lerHistorico(); h.unshift(p); localStorage.setItem(HIST_KEY, JSON.stringify(h.slice(0, 20))); }catch(e){}
+  mostrarBtnHistorico();
+}
+function mostrarBtnHistorico(){ const b = document.getElementById('btn-historico'); if(b) b.style.display = lerHistorico().length ? 'block' : 'none'; }
+function abrirHistorico(){
+  const lista = lerHistorico();
+  const quando = ts => { try{ return new Date(ts).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); }catch(e){ return ''; } };
+  document.getElementById('historico-lista').innerHTML = lista.length ? lista.map((p, i) =>
+    '<div style="border:1px solid #E5DAF7;border-radius:12px;padding:10px 12px;margin-bottom:8px">' +
+      '<div style="display:flex;justify-content:space-between;gap:8px;color:#2D0C5E"><strong>Pedido #' + esc(p.numero) + '</strong><span>' + reais(p.total) + '</span></div>' +
+      '<div style="font-size:12px;color:#5A189A;margin:2px 0 8px">' + quando(p.ts) + ' • ' + (p.entrega ? '🛵 Entrega' : '🏪 Retirada') + ' • ' + (p.copos || []).length + ' copo(s)</div>' +
+      '<button type="button" onclick="repetirDoHistorico(' + i + ')" style="background:#7B2CBF;color:#fff;border:none;border-radius:999px;padding:8px 16px;font-weight:700;cursor:pointer">🔁 Pedir de novo</button>' +
+    '</div>'
+  ).join('') : '<p style="color:#5A189A">Nenhum pedido salvo ainda.</p>';
+  document.getElementById('historico').style.display = 'block';
+}
+function fecharHistorico(){ document.getElementById('historico').style.display = 'none'; }
+function repetirDoHistorico(i){
+  const p = lerHistorico()[Number(i)];
+  fecharHistorico();
+  if(p) aplicarCoposNaTela(p.copos || []);
 }
 // ===== PROGRESSO FIXO, BOTÃO CONTINUAR, AVISO DO QUE FALTA, SELOS E ÍCONES =====
 const SELOS = { '500ml': '⭐ Mais pedido' }; // selos nos tamanhos (troque o texto ou acrescente outros)
@@ -1173,6 +1223,7 @@ async function enviarPedido(){
     if(enviado) alertarLoja(numero, nomeCliente, total, d.entrega);
   }catch(e){}
   try{ localStorage.setItem('ultimo_pedido_acai', JSON.stringify(copos)); }catch(e){} // guarda para o botão "Repetir meu último pedido"
+  if(enviado) salvarNoHistorico({ numero: String(numero), ts: Date.now(), total, entrega: !!d.entrega, copos }); // "Meus pedidos" no aparelho do cliente
   mostrarBtnRepetir();
   registrarMaisPedidos(copos);
   limparRascunho(); // pedido enviado: não restaurar este pedido de novo (volta a salvar assim que o cliente mexer em algo)
@@ -1304,6 +1355,7 @@ window.addEventListener('pageshow', e => { if(e.persisted) voltouAoSite(); });
 carregarCliente();
 adicionarSelos();
 mostrarBtnRepetir();
+mostrarBtnHistorico();
 contarVisita();
 aplicarDisponibilidade();
 montarBotoesControle();
