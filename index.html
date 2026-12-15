@@ -9,7 +9,6 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#2D0C5E">
 <script type="application/ld+json">{"@context": "https://schema.org", "@type": "FoodEstablishment", "name": "Açaí da Fernanda", "url": "https://acai-dafernanda.github.io/", "image": "https://acai-dafernanda.github.io/logo-link.jpg", "telephone": "+5511979908372", "servesCuisine": "Açaí", "address": {"@type": "PostalAddress", "addressLocality": "Itaquaquecetuba", "addressRegion": "SP", "addressCountry": "BR"}, "openingHours": "Mo-Su 13:00-22:00", "sameAs": ["https://www.instagram.com/acai_dafernanda"]}</script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/twemoji/14.0.2/twemoji.min.js" crossorigin="anonymous"></script>
 <meta name="color-scheme" content="only light">
 <meta name="darkreader-lock">
 <style>:root { color-scheme: only light; }</style>
@@ -23,33 +22,11 @@
 <meta property="og:image:height" content="630">
 <meta property="og:url" content="https://acai-dafernanda.github.io/">
 <meta name="twitter:card" content="summary_large_image">
-<script src="https://cdn.tailwindcss.com"></script>
-<link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="dns-prefetch" href="https://acai-da-fernanda-default-rtdb.firebaseio.com">
+<link rel="dns-prefetch" href="https://api.whatsapp.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
-<script>
-tailwind.config = {
-  theme: {
-    extend: {
-      colors: {
-        roxoFundo: '#1F0A47',
-        roxoEscuro: '#2D0C5E',
-        roxoCard: '#3B0E7A',
-        roxoMedio: '#5A189A',
-        roxoClaro: '#7B2CBF',
-        roxoMuitoClaro: '#FACC15',
-        textoClaro: '#FDE047',
-        verdeOk: '#22C55E',
-        vermelhoErro: '#EF4444',
-        verdeWhats: '#25D366'
-      },
-      fontFamily: {
-        titulo: ['Fredoka One', 'sans-serif'],
-        corpo: ['Roboto', 'sans-serif']
-      }
-    }
-  }
-}
-</script>
 <style>
   * { box-sizing: border-box; }
   body { background-color: #FACC15; color: #2D0C5E; font-family: 'Roboto', sans-serif; margin: 0; }
@@ -351,7 +328,7 @@ tailwind.config = {
   </div>
 
   <button id="btn-enviar" class="btn-enviar travado" onclick="enviarPedido()" disabled>
-    <i class="fa fa-paper-plane"></i> Monte seu pedido primeiro
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg> Monte seu pedido primeiro
   </button>
 
   <p style="text-align:center;color:#FACC15;font-size:13px;margin-top:16px">(11) 97990-8372 • @acai_dafernanda • Entrega em domicílio</p>
@@ -906,9 +883,6 @@ function adicionarSelos(){
     if(SELOS[nome] && !i.closest('.opcao').querySelector('.selo')) i.closest('.opcao').insertAdjacentHTML('beforeend', '<span class="selo">' + SELOS[nome] + '</span>');
   });
 }
-const parseEmoji = () => { if(window.twemoji) twemoji.parse(document.body, { folder: 'svg', ext: '.svg' }); };
-let tEmoji; new MutationObserver(() => { clearTimeout(tEmoji); tEmoji = setTimeout(parseEmoji, 60); }).observe(document.body, { childList: true, subtree: true, characterData: true });
-
 let carrinho = [];
 const esc = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const val = id => document.getElementById(id).value.trim();
@@ -1125,7 +1099,7 @@ function atualizarResumo(){
   if(!copos.length){
     resumo.innerHTML = '<p style="font-style:italic">Escolha o sabor e o tamanho para começar...</p>';
     btn.disabled = true; btn.className = 'btn-enviar travado';
-    btn.innerHTML = '<i class="fa fa-paper-plane"></i> Monte seu pedido primeiro';
+    btn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg> Monte seu pedido primeiro';
     aplicarLoja();
     return;
   }
@@ -1146,7 +1120,7 @@ function atualizarResumo(){
   resumo.innerHTML = h;
   const falta = !formaRecebimento ? 'Escolha entrega ou retirada' : !d.endOk ? (d.confPend ? 'Confirme o local no mapa' : d.camposOk ? 'Confirme o endereço' : 'Preencha o endereço') : !formaPagamento ? 'Escolha a forma de pagamento' : !nomeCliente ? 'Digite seu nome' : '';
   btn.disabled = !!falta; btn.className = 'btn-enviar ' + (falta ? 'travado' : 'liberado');
-  btn.innerHTML = '<i class="fa fa-paper-plane"></i> ' + (falta || 'Enviar Pedido');
+  btn.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true" style="vertical-align:-2px"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg> ' + (falta || 'Enviar Pedido');
   aplicarLoja();
 }
 
@@ -1318,7 +1292,7 @@ window.addEventListener('pageshow', e => { if(e.persisted) voltouAoSite(); });
 
 // ===== INICIALIZA =====
 carregarCliente();
-adicionarSelos(); parseEmoji();
+adicionarSelos();
 mostrarBtnRepetir();
 contarVisita();
 aplicarDisponibilidade();
