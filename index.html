@@ -859,7 +859,7 @@ function adicionarSelos(){
   });
 }
 let carrinho = [];
-const esc = t => String(t).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const val = id => document.getElementById(id).value.trim();
 const marcados = sel => Array.from(document.querySelectorAll(sel + ':checked')).map(i => i.value);
 function copoAtual(){
@@ -1268,37 +1268,28 @@ document.addEventListener('visibilitychange', () => { if(document.visibilityStat
 window.addEventListener('storage', e => { if(e.key === 'disp_acai'){ aplicarDisponibilidade(); } });
 
 // ===== ALERTA DE PEDIDO NO CELULAR DA LOJA (ntfy.sh — grátis, chega com o celular bloqueado) =====
-// O "tópico" funciona como uma senha: quem souber o nome recebe/postar. Não divulgue.
-const NTFY_TOPIC = atob('YWNhaS1kYS1mZXJuYW5kYS14N2sybTlxNA=='); // codificado para não aparecer no "ver código"
+// O alerta NÃO leva nome, endereço nem telefone do cliente: só número, total e entrega/retirada.
+// Os detalhes ficam no painel, protegidos pelo login.
+const NTFY_TOPIC = atob('YWNhaS1kYS1mZXJuYW5kYS14N2sybTlxNA==');
 function alertarLoja(numero, nome, total, entrega){
   const texto = JSON.stringify({
     topic: NTFY_TOPIC,
     title: '🔔 Novo pedido #' + numero + ' — ' + reais(total),
-    message: (nome || 'Cliente') + ' • ' + (entrega ? '🛵 Entrega' : '🏪 Retirada'),
+    message: (entrega ? '🛵 Entrega' : '🏪 Retirada') + ' • abra o painel para ver os detalhes',
     priority: 5,
     tags: ['bell'],
     click: 'https://acai-dafernanda.github.io/admin.html',
     icon: 'https://acai-dafernanda.github.io/icon-192.png'
   });
-  // registra no Firebase o que aconteceu (serve para eu diagnosticar se algum alerta falhar)
-  const marcar = (ok, erro) => {
-    try{
-      fetch(FIREBASE_URL + '/disp_acai/alerta_status.json', {
-        method: 'PUT', keepalive: true,
-        body: JSON.stringify({ ts: Date.now(), numero: String(numero), ok, erro: erro || '' })
-      }).catch(() => {});
-    }catch(e){}
-  };
   try{
     fetch('https://ntfy.sh/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: texto, keepalive: true })
-      .then(r => marcar(r.ok, r.ok ? '' : 'HTTP ' + r.status))
-      .catch(e => {
+      .catch(() => {
         // plano B: beacon (funciona mesmo se a aba estiver fechando)
-        let enviou = false;
-        try{ enviou = !!(navigator.sendBeacon && navigator.sendBeacon('https://ntfy.sh/', new Blob([texto], { type: 'application/json' }))); }catch(e2){}
-        marcar(enviou, enviou ? 'beacon' : 'falhou: ' + e);
+        try{ if(navigator.sendBeacon) navigator.sendBeacon('https://ntfy.sh/', new Blob([texto], { type: 'application/json' })); }catch(e2){}
       });
-  }catch(e){ marcar(false, 'sync: ' + e); }
+  }catch(e){
+    try{ if(navigator.sendBeacon) navigator.sendBeacon('https://ntfy.sh/', new Blob([texto], { type: 'application/json' })); }catch(e2){}
+  }
 }
 </script>
 </body>

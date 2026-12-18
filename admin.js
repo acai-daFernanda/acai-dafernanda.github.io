@@ -10,7 +10,8 @@ auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
 const $ = id => document.getElementById(id);
 const hoje = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date());
 const reais = n => 'R$ ' + Number(n || 0).toFixed(2).replace('.', ',');
-const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const jsq = s => esc(String(s == null ? '' : s).replace(/\\/g, '\\\\').replace(/'/g, "\\'"));
 const fmt = p => esc(p.texto).split('\n').filter(l => !l.includes('Tempo estimado')).join('\n')
   .replace(/📍 Endereço: (https?:\/\/[^\s<]+)/, (m, u) => '📍 Endereço: <a href="' + u + '" target="_blank" rel="noopener">' + esc(p.endereco || 'Abrir no mapa') + '</a>')
   .replace(/(Sabor e tamanho|Frutas|Acompanhamentos|Coberturas): (.+)/g, '$1: <mark>$2</mark>');
@@ -143,7 +144,7 @@ function finalizar(id){ db.ref('pedidos/' + id).update({ status: 'finalizado', f
 
 function item(id, p, botao, fechado){
   const d = String(p.tel || '').replace(/\D/g, '');
-  let h = '<div class="it"><div class="cab"' + (fechado ? ' style="cursor:default"' : ' onclick="alt(\'' + id + '\')"') + '><b>#' + esc(p.numero) + ' ' + esc(p.nome) + '</b><span>' + esc(p.hora) + ' • ' + reais(p.total) + '</span></div>';
+  let h = '<div class="it"><div class="cab"' + (fechado ? ' style="cursor:default"' : ' onclick="alt(\'' + jsq(id) + '\')"') + '><b>#' + esc(p.numero) + ' ' + esc(p.nome) + '</b><span>' + esc(p.hora) + ' • ' + reais(p.total) + '</span></div>';
   if(aberto[id] && !fechado){
     h += '<div class="corpo">' +
       (d ? '<p>📞 ' + (d.length >= 10 ? '<a href="https://wa.me/' + (d.length > 11 ? d : '55' + d) + '" target="_blank" rel="noopener">' + esc(p.tel) + '</a>' : esc(p.tel)) + '</p>' : '') +
@@ -180,7 +181,7 @@ function desenhar(){
   const ip = ids(pend), ifn = ids(fin);
   $('t-pend').textContent = 'Aguardando (' + ip.length + ')';
   document.title = (ip.length ? '(' + ip.length + ') ' : '') + 'Pedidos | Açaí da Fernanda';
-  $('v-pend').innerHTML = ip.length ? ip.map(id => item(id, pend[id], '<div class="btns"><button class="fin" onclick="finalizar(\'' + id + '\')">Finalizar</button><button class="can" onclick="cancelar(\'' + id + '\')">Cancelar</button></div>')).join('') : '<p class="vazio">Nenhum pedido aguardando</p>';
+  $('v-pend').innerHTML = ip.length ? ip.map(id => item(id, pend[id], '<div class="btns"><button class="fin" onclick="finalizar(\'' + jsq(id) + '\')">Finalizar</button><button class="can" onclick="cancelar(\'' + jsq(id) + '\')">Cancelar</button></div>')).join('') : '<p class="vazio">Nenhum pedido aguardando</p>';
   $('soma').textContent = ifn.length + ' pedido(s) • Total: ' + reais(ifn.reduce((t, id) => t + Number(fin[id].total || 0), 0));
   $('l-fin').innerHTML = ifn.length ? ifn.map(id => item(id, fin[id], '', true)).join('') : '<p class="vazio">Nenhum pedido finalizado neste dia</p>';
 }
@@ -193,8 +194,7 @@ const NOMES_TAM = ['200ml', '300ml', '500ml', '700ml', '1 Litro'];
 let ultimoSalvar = 0;
 
 // ===== TRANCA DO PAINEL: e-mail da loja libera uma vez por aparelho =====
-const PIN_PAINEL = '1524';
-const EMAIL_PAINEL = 'admacai@gmail.com';
+// A proteção de verdade é o login do Firebase + regras do banco. Esta tranca é só uma trava de tela.
 const CHAVE_PAINEL = 'painel_liberado';
 
 function painelLiberado(){
@@ -219,12 +219,13 @@ function fecharTranca(){
 function liberarPainel(){
   const i = document.getElementById('tranca-email');
   const v = String(i?.value || '').trim().toLowerCase();
-  if(v === EMAIL_PAINEL || v === PIN_PAINEL){
+  const emailLogado = String((auth.currentUser && auth.currentUser.email) || '').trim().toLowerCase();
+  if(emailLogado && v === emailLogado){
     try{ localStorage.setItem(CHAVE_PAINEL, '1'); }catch(e){}
     fecharTranca();
     abrirPainelControle();
   } else {
-    document.getElementById('tranca-erro').textContent = 'E-mail incorreto. Tente de novo.';
+    document.getElementById('tranca-erro').textContent = 'E-mail incorreto. Use o mesmo e-mail do login da loja.';
     try{ i?.select(); }catch(e){}
   }
 }
@@ -252,13 +253,14 @@ function carregarDisponibilidade(){
 }
 
 function salvarDisponibilidade(d){
-  localStorage.setItem('disp_acai', JSON.stringify(d));
+  try{ localStorage.setItem('disp_acai', JSON.stringify(d)); }catch(e){}
   if(!FIREBASE_URL) return;
   ultimoSalvar = Date.now();
-  const { contador, visitas, mais_pedidos, ...resto } = d;
-  fetch(FIREBASE_URL + '/disp_acai.json', { method: 'PATCH', body: JSON.stringify(resto) })
-    .then(r => { if(!r.ok) alert('Não foi possível salvar para todos os clientes. No Firebase, confira se as regras foram publicadas (erro ' + r.status + ').'); })
-    .catch(() => alert('Sem conexão: o esgotado não foi enviado para os clientes.'));
+  // Só grava as chaves de configuração, e usando o login do painel (o banco recusa quem não está logado).
+  const resto = {};
+  ['sabor','fruta','acomp','cobert','bairros','taxa','precos','tempos','extras','loja','soRetirada'].forEach(k => { if(d[k] !== undefined) resto[k] = d[k]; });
+  db.ref('disp_acai').update(resto)
+    .catch(() => alert('Não foi possível salvar para todos os clientes. Confira sua internet e tente de novo.'));
 }
 
 async function sincronizarRemoto(){
@@ -335,8 +337,7 @@ async function zerarVisitas(){
   if(!FIREBASE_URL) return;
   if(!confirm('Zerar as visitas de hoje? Os pedidos não são afetados.')) return;
   try{
-    const r = await fetch(FIREBASE_URL + '/disp_acai/visitas/' + diaBR() + '.json', { method: 'PUT', body: '0' });
-    if(!r.ok) throw new Error(r.status);
+    await db.ref('disp_acai/visitas/' + diaBR()).set(0);
     atualizarPedidosHoje();
   }catch(e){ alert('Não foi possível zerar agora. Tente de novo.'); }
 }
@@ -361,7 +362,7 @@ async function atualizarMaisPedidos(){
     el.innerHTML = '<p style="font-weight:700;color:#FACC15;margin:0 0 4px;font-size:13px">Mais pedidos (últimos 7 dias)</p>' +
       ['Sabores', 'Tamanhos', 'Frutas', 'Acompanhamentos', 'Coberturas'].map(cat => {
         const top = Object.entries(soma[cat] || {}).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        return '<p style="font-size:12px;margin:2px 0;color:#FACC15"><strong>' + cat + ':</strong> ' + (top.length ? top.map(([nm, q]) => nm + ' (' + q + ')').join(', ') : '—') + '</p>';
+        return '<p style="font-size:12px;margin:2px 0;color:#FACC15"><strong>' + cat + ':</strong> ' + (top.length ? top.map(([nm, q]) => esc(nm) + ' (' + esc(q) + ')').join(', ') : '—') + '</p>';
       }).join('');
   }catch(e){}
 }
@@ -390,14 +391,14 @@ function montarBotoesControle(){
     const d = carregarDisponibilidade();
     const arr = d.precos && d.precos[k];
     let h = `<p style="font-size:12px;margin:8px 0 4px;color:#FACC15">${titulo}</p><div style="display:flex;flex-wrap:wrap;gap:6px">`;
-    NOMES_TAM.forEach((nm, i) => { h += `<label style="font-size:11px">${nm}<br><input id="pr-${k}${i}" type="number" step="0.5" min="0" value="${arr && arr[i] != null ? arr[i] : ''}" style="width:68px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label>`; });
+    NOMES_TAM.forEach((nm, i) => { h += `<label style="font-size:11px">${nm}<br><input id="pr-${k}${i}" type="number" step="0.5" min="0" value="${esc(arr && arr[i] != null ? arr[i] : '')}" style="width:68px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label>`; });
     return h + '</div>';
   };
   html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 0;font-size:13px">Preços (R$)</p>` + pr('t', 'Tradicional', 'grade-tradicional') + pr('n', 'Com Nutella', 'grade-nutella') + `<button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarPrecos()">💾 Salvar preços</button>`;
   const tpo = temposAtuais();
-  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Tempo estimado</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Entrega<br><input id="tp-e" value="${tpo.e}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Retirada<br><input id="tp-r" value="${tpo.r}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarTempos()">💾 Salvar tempos</button>`;
+  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Tempo estimado</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Entrega<br><input id="tp-e" value="${esc(tpo.e)}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Retirada<br><input id="tp-r" value="${esc(tpo.r)}" style="width:130px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarTempos()">💾 Salvar tempos</button>`;
   const pex = precoExtra();
-  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Preço de cada extra (R$)</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Fruta extra<br><input id="ex-f" type="number" step="0.5" min="0" value="${pex.f}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Acomp. extra<br><input id="ex-a" type="number" step="0.5" min="0" value="${pex.a}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarExtras()">💾 Salvar extras</button>`;
+  html += `<p style="font-weight:700;color:#FACC15;margin:14px 0 4px;font-size:13px">Preço de cada extra (R$)</p><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="font-size:11px">Fruta extra<br><input id="ex-f" type="number" step="0.5" min="0" value="${esc(pex.f)}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label><label style="font-size:11px">Acomp. extra<br><input id="ex-a" type="number" step="0.5" min="0" value="${esc(pex.a)}" style="width:80px;padding:6px;border-radius:8px;border:1px solid #7B2CBF;background:#2D0C5E;color:#FACC15;font-weight:700"></label></div><button class="btn-ctrl ok" style="width:100%;padding:12px;margin-top:10px" onclick="salvarExtras()">💾 Salvar extras</button>`;
   html = `<p id="pedidos-hoje" style="font-weight:700;color:#2D0C5E;background:#FACC15;border-radius:10px;padding:8px 12px;margin:0 0 8px;font-size:15px">Pedidos de hoje: ...</p>` + `<button class="btn-ctrl off" style="width:100%;padding:10px;margin:0 0 8px;font-size:13px" onclick="zerarVisitas()">🔄 Zerar visitas de hoje</button><div id="mais-pedidos" style="margin:0 0 10px;padding:8px 10px;border:1px solid #7B2CBF;border-radius:10px;font-size:12px;color:#FACC15">Carregando mais pedidos...</div>` + html;
   container.innerHTML = html;
   atualizarPedidosHoje(); atualizarMaisPedidos();
@@ -413,7 +414,7 @@ function salvarPrecos(){
 
 function salvarTempos(){
   const d = carregarDisponibilidade();
-  d.tempos = { e: document.getElementById('tp-e').value.trim() || TEMPOS_PADRAO.e, r: document.getElementById('tp-r').value.trim() || TEMPOS_PADRAO.r };
+  d.tempos = { e: document.getElementById('tp-e').value.trim().slice(0, 40) || TEMPOS_PADRAO.e, r: document.getElementById('tp-r').value.trim().slice(0, 40) || TEMPOS_PADRAO.r };
   salvarDisponibilidade(d); montarBotoesControle(); alert('Tempos salvos!');
 }
 
