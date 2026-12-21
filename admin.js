@@ -16,7 +16,7 @@ const fmt = p => esc(p.texto).split('\n').filter(l => !l.includes('Tempo estimad
   .replace(/📍 Endereço: (https?:\/\/[^\s<]+)/, (m, u) => '📍 Endereço: <a href="' + u + '" target="_blank" rel="noopener">' + esc(p.endereco || 'Abrir no mapa') + '</a>')
   .replace(/(Sabor e tamanho|Frutas|Acompanhamentos|Coberturas): (.+)/g, '$1: <mark>$2</mark>');
 
-let pend = {}, fin = {}, aberto = {}, refDia = null, primeira = true;
+let pend = {}, fin = {}, aberto = {}, refDia = null, refDisp = null, primeira = true;
 
 let ac;
 function sino(){
@@ -112,7 +112,7 @@ auth.onAuthStateChanged(u => {
   const car = $('carregando'); if(car) car.style.display = 'none';
   $('login').style.display = u ? 'none' : 'block';
   $('app').style.display = u ? 'block' : 'none';
-  if(!u) return;
+  if(!u){ if(refDisp){ try{ refDisp.off(); }catch(e){} refDisp = null; } return; }
   ligarTela();
   $('dia').value = hoje();
   db.ref('pedidos').orderByChild('status').equalTo('novo').on('value', snap => {
@@ -121,6 +121,7 @@ auth.onAuthStateChanged(u => {
     primeira = false; pend = novos; desenhar();
   });
   ouvirDia();
+  ouvirDisponibilidade();
 });
 
 function ouvirDia(){
@@ -263,6 +264,54 @@ function salvarDisponibilidade(d){
     .catch(() => alert('Não foi possível salvar para todos os clientes. Confira sua internet e tente de novo.'));
 }
 
+// ===== TEMPO REAL: painel de outro atendente atualiza sozinho =====
+function canonico(v){
+  if(Array.isArray(v)) return '[' + v.map(canonico).join(',') + ']';
+  if(v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonico(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+
+let redesenharPendente = false;
+function painelControleAberto(){
+  const p = document.getElementById('painel-controle');
+  return !!(p && p.classList.contains('aberto'));
+}
+function campoDoPainelEmEdicao(){
+  const a = document.activeElement, p = document.getElementById('painel-controle');
+  return !!(a && p && p.contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+}
+function atualizarPainelControle(){
+  if(!painelControleAberto()) return;
+  if(campoDoPainelEmEdicao()){ redesenharPendente = true; return; }
+  redesenharPendente = false;
+  montarBotoesControle();
+}
+document.addEventListener('focusout', () => {
+  setTimeout(() => {
+    if(redesenharPendente && painelControleAberto() && !campoDoPainelEmEdicao()){
+      redesenharPendente = false;
+      montarBotoesControle();
+    }
+  }, 200);
+});
+
+function ouvirDisponibilidade(){
+  if(refDisp){ try{ refDisp.off(); }catch(e){} }
+  refDisp = db.ref('disp_acai');
+  refDisp.on('value', snap => {
+    try{
+      const d = snap.val() || {};
+      delete d.contador; delete d.visitas; delete d.mais_pedidos;
+      const atual = localStorage.getItem('disp_acai');
+      if(atual){
+        try{ if(canonico(JSON.parse(atual)) === canonico(d)) return; }catch(e){}
+      }
+      localStorage.setItem('disp_acai', JSON.stringify(d));
+      atualizarPainelControle();
+    }catch(e){}
+  });
+}
+
 async function sincronizarRemoto(){
   if(!FIREBASE_URL || document.visibilityState === 'hidden' || Date.now() - ultimoSalvar < 6000) return;
   try{
@@ -312,9 +361,14 @@ function estaIndisponivel(tipo, nome){
 function alternarDisponibilidade(tipo, nome){
   const d = carregarDisponibilidade();
   if(!d[tipo]) d[tipo] = {};
-  d[tipo][nome] = !(d[tipo][nome] !== false);
-  salvarDisponibilidade(d);
+  const novoValor = !(d[tipo][nome] !== false);
+  d[tipo][nome] = novoValor;
+  try{ localStorage.setItem('disp_acai', JSON.stringify(d)); }catch(e){}
   montarBotoesControle();
+  ultimoSalvar = Date.now();
+  // Grava só o item alterado para não sobrescrever o que o outro atendente mudou.
+  db.ref('disp_acai').child(tipo).child(nome).set(novoValor)
+    .catch(() => alert('Não foi possível salvar para todos os clientes. Confira sua internet e tente de novo.'));
 }
 
 function alternarLoja(){
