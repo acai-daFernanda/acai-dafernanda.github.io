@@ -143,9 +143,20 @@ function aba(a){
 function alt(id){ aberto[id] = !aberto[id]; desenhar(); }
 function finalizar(id){ db.ref('pedidos/' + id).update({ status: 'finalizado', fin: Date.now() }); }
 
+function rotuloData(p){
+  let dia = p.dia;
+  if(!dia && p.ts) dia = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(new Date(p.ts));
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(String(dia || ''))) return '';
+  const at = hoje();
+  const ont = new Date(Date.parse(at + 'T00:00:00Z') - 864e5).toISOString().slice(0, 10);
+  if(dia === at) return 'Hoje';
+  if(dia === ont) return 'Ontem';
+  return dia.slice(8, 10) + '/' + dia.slice(5, 7);
+}
 function item(id, p, botao, fechado){
   const d = String(p.tel || '').replace(/\D/g, '');
-  let h = '<div class="it"><div class="cab"' + (fechado ? ' style="cursor:default"' : ' onclick="alt(\'' + jsq(id) + '\')"') + '><b>#' + esc(p.numero) + ' ' + esc(p.nome) + '</b><span>' + esc(p.hora) + ' • ' + reais(p.total) + '</span></div>';
+  const dt = fechado ? '' : rotuloData(p);
+  let h = '<div class="it"><div class="cab"' + (fechado ? ' style="cursor:default"' : ' onclick="alt(\'' + jsq(id) + '\')"') + '><b>#' + esc(p.numero) + ' ' + esc(p.nome) + '</b><span>' + (dt ? esc(dt) + ' • ' : '') + esc(p.hora) + ' • ' + reais(p.total) + '</span></div>';
   if(aberto[id] && !fechado){
     h += '<div class="corpo">' +
       (d ? '<p>📞 ' + (d.length >= 10 ? '<a href="https://wa.me/' + (d.length > 11 ? d : '55' + d) + '" target="_blank" rel="noopener">' + esc(p.tel) + '</a>' : esc(p.tel)) + '</p>' : '') +
